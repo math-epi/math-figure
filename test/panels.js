@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), clone=o=
 /* ---------- 欄位元件（值由 app.js 填入） ---------- */
 const inp=(p,cls='',ph='',lab='')=>`<input class="f ${cls}" id="f-${p.replace(/\./g,'-')}" data-p="${p}" placeholder="${ph}" ${lab?`aria-label="${lab}"`:''} autocomplete="off" spellcheck="false">`;
 // 會顯示成數學式的欄位：右邊多一個小按鈕，按了開數學式編輯器
-const mx=(id,h,c='')=>`<span class="mx ${c}">${h}<button type="button" class="mv" data-fx="${id}" hidden></button><button type="button" class="fx" data-fx="${id}" title="用數學式編輯器輸入" aria-label="用數學式編輯器輸入">∑</button></span>`;
+const mx=(id,h,c='')=>`<span class="mx ${c}">${h}<button type="button" class="mv" data-fx="${id}" hidden></button><button type="button" class="fx" data-fx="${id}" aria-label="開啟數學式編輯器">∑</button></span>`;
 const mi=(p,cls='',ph='',lab='')=>mx('f-'+p.replace(/\./g,'-'),inp(p,cls,ph,lab),cls);
 const chk=(p,t)=>`<label class="c"><input type="checkbox" id="f-${p.replace(/\./g,'-')}" data-p="${p}">${t}</label>`;
 const seg=(p,os,lab)=>`<div class="seg" role="group" aria-label="${lab}" data-s="${p}">${os.map(o=>`<button data-v="${o[0]}" ${o[2]?`title="${o[2]}" aria-label="${o[2]}"`:''}>${o[1]}</button>`).join('')}</div>`;

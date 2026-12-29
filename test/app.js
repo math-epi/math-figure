@@ -156,10 +156,18 @@ function sync(){
 }
 /* ---------- 數學式欄位：打不出來的式子直接顯示成數學式，點它就能再改 ---------- */
 function showMath(){ document.querySelectorAll('.mx').forEach(w=>{const i=w.querySelector('input'),v=w.querySelector('.mv'),x=w.querySelector('.fx'),on=i.value.includes('\\')&&document.activeElement!==i;
-  if(v.hidden===on){v.hidden=!on;w.classList.toggle('on',on);i.tabIndex=on?-1:0;x.textContent=on?'✕':'∑';x.title=on?'清掉這個數學式':'用數學式編輯器輸入';x.setAttribute('aria-label',x.title);}
-  if(on&&v.dataset.t!==i.value){v.dataset.t=i.value;v.innerHTML=html(i.value);v.title='修改這個數學式';v.setAttribute('aria-label',v.title);} }); }
+  if(v.hidden===on){v.hidden=!on;w.classList.toggle('on',on);i.tabIndex=on?-1:0;x.textContent=on?'✕':'∑';x.setAttribute('aria-label',on?'清掉這個數學式':'開啟數學式編輯器');}
+  if(on&&v.dataset.t!==i.value){v.dataset.t=i.value;v.innerHTML=html(i.value);v.setAttribute('aria-label','修改這個數學式');} }); glow(); }
+/* ∑ 的提示：還沒用過編輯器時，第一個 ∑ 慢慢發亮；點進哪一格，那一格的 ∑ 就亮起來。提示文字馬上出現，不等瀏覽器內建的 title */
+const FXU='math-figure-fx-used'; let fxUsed=false; try{fxUsed=!!localStorage.getItem(FXU);}catch(e){}
+function glow(){ const a=document.activeElement,f=a&&a.matches&&a.matches('.mx input')?a.parentNode:null,L=[...document.querySelectorAll('.mx:not(.on)')],first=fxUsed?null:f||L.find(w=>w.closest('#pop'))||L[0]; L.forEach(w=>{const x=w.querySelector('.fx');x.classList.toggle('lit',w===f);x.classList.toggle('pulse',w===first);}); }
+let tipOf=null; function tip(b,t){ const e=$('fxtip'); tipOf=b||null; if(!b){e.hidden=true;return;} e.textContent=t||b.getAttribute('aria-label'); e.hidden=false; const r=b.getBoundingClientRect(),w=e.offsetWidth,h=e.offsetHeight,x=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2)),up=r.top-h-9>=4; e.style.left=x+'px';e.style.top=(up?r.top-h-9:r.bottom+9)+'px';e.classList.toggle('dn',!up);e.style.setProperty('--ax',r.left+r.width/2-x+'px'); }
+const fxOf=e=>e.target.closest&&e.target.closest('.mx [data-fx]');
+document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=fxOf(e);if(b)tip(b);else if(tipOf&&!(document.activeElement&&tipOf.parentNode===document.activeElement.parentNode))tip();});
+document.addEventListener('focusin',e=>{const b=fxOf(e);if(b){if(b.matches(':focus-visible'))tip(b);}else if(e.target.matches('.mx input')&&!fxUsed&&!e.target.value.includes('\\'))tip(e.target.parentNode.querySelector('.fx'),'按 ∑ 開啟數學式編輯器');else tip();});
+document.addEventListener('focusout',()=>tip());document.addEventListener('input',()=>tip());for(const t of ['scroll','resize'])addEventListener(t,()=>{if(!tipOf)return;const r=tipOf.getBoundingClientRect();if(!tipOf.isConnected||r.bottom<0||r.top>innerHeight)tip();else tip(tipOf,$('fxtip').textContent);},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')tip();});
 const hint=t=>{$('sel').innerHTML='<span class="hint" style="color:var(--hot)">'+t+'</span>';};
-function openMath(id){ const el=$(id);if(!el)return; const p=el.dataset.p,k=doc.kind,lid=sel,v=el.value;
+function openMath(id){ const el=$(id);if(!el)return; tip(); if(!fxUsed){fxUsed=true;try{localStorage.setItem(FXU,'1');}catch(e){}glow();} const p=el.dataset.p,k=doc.kind,lid=sel,v=el.value;
   const put=s=>{ if(doc.kind!==k)return; if(id==='ltxt')return setTxt(lid,s); const q=p.split('.');q.pop();if(q.length&&get(doc[k],q.join('.'))==null)return; change(S=>set(S,p,s)); };
   MathField.open(el.closest('.mx'),v.trim()?Fig.textTex(v):'',t=>{ if(window.katex&&!kx(t)){hint('這個式子圖上畫不出來，沒有放進去。請換個寫法再試。');return;} put(friendly(t)); showMath(); })
    .catch(()=>hint('數學式編輯器載入不了，請檢查網路後再按一次。')); }
