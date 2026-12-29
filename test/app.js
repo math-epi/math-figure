@@ -13,7 +13,8 @@ const change=(fn,k)=>mut(S=>{const has=Object.keys(S.txt).length,a=has&&autos();
 const go=(a,b)=>{if(!a.length)return;b.push(JSON.stringify(doc));doc=JSON.parse(a.pop());lastK=null;sel=null;closePop();render(true);};
 /* ---------- 量標籤 ---------- */
 const cache=new Map();
-const kx=t=>{try{return katex.renderToString('{'+t+'}',{throwOnError:true,macros:{'\\vv':'\\overrightarrow{#1}','\\npar':'\\nparallel'},strict:false,trust:false});}catch(e){return null;}};
+// 只輸出 HTML：附帶的 MathML 遇到 \\mkern 會被瀏覽器解析錯，後面的標籤全部消失
+const kx=t=>{try{return katex.renderToString('{'+t+'}',{throwOnError:true,output:'html',macros:{'\\vv':'\\overrightarrow{#1}','\\npar':'\\mathrel{\\rlap{/\\!/}\\kern.16em\\raisebox{.05em}{$\\scriptstyle\\diagdown$}\\kern.165em}'},strict:false,trust:false});}catch(e){return null;}};
 const html=t=>window.katex?(kx(t)||'<span class="katex">'+esc(t)+'</span>'):'<span class="katex"><i>'+esc(t.replace(/\\text\{([^}]*)\}/g,'$1').replace(/[\\{}]/g,''))+'</i></span>';
 function measure(t){ if(cache.has(t))return cache.get(t); const m=$('ms'); m.innerHTML='<span style="display:inline-block">'+html(t)+'</span>'; const o=m.firstChild.getBoundingClientRect(), bs=[...m.querySelectorAll('.base')]; let r;
   if(bs.length){const q=bs.map(b=>b.getBoundingClientRect()),S=[...m.querySelectorAll('.base>.strut')].map(b=>b.getBoundingClientRect()),s={top:Math.min(...S.map(b=>b.top)),height:Math.max(...S.map(b=>b.bottom))-Math.min(...S.map(b=>b.top))};r={w:(Math.max(...q.map(b=>b.right))-q[0].left)/100,h:s.height/100,d:0,ox:(q[0].left-o.left)/100,oy:(s.top-o.top)/100};}

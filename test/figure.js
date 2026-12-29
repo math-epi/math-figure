@@ -185,7 +185,10 @@ const Fig = (() => {
         for(const q of rects){const o=ov(R,q);if(o)cost+=30+o*40;} for(const q of dots)if(ov(R,q))cost+=12;
         for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2)*2;}
         if(cost<bc-1e-9){bc=cost;best=[p,c];} });});
-      l.at0=best[0]; put(l,best[1]); });
+      l.at0=best[0]; let c=best[1];
+      // 有範圍的標籤（文氏圖的集合名稱）太長時，移回範圍裡，再往上避開線
+      if(l.box){const [p,q]=l.box.map(m=>cm(F,m)),x=l.w>q[0]-p[0]?(p[0]+q[0])/2:Math.max(p[0]+l.w/2,Math.min(q[0]-l.w/2,c[0])); if(Math.abs(x-c[0])>1e-6){const hit=y=>{const R=rect(l,[x,y],.05);return segs.some(s=>s.p.some((v,i)=>i&&hits(R,s.p[i-1],v)));};let y=c[1];while(hit(y)&&y+l.ht/2+.05<q[1])y+=.03;c=[x,y];}}
+      put(l,c); });
     F.L=F.L.filter(l=>!l.skip);
     // 字落在斜線區裡：先在斜線上墊一塊白底，線和字再畫上去
     const HA=F.P.filter(p=>p.area&&p.s.f!=='l').map(p=>p.loops.map(l=>l.map(q=>cm(F,q))));

@@ -35,7 +35,7 @@ nav .g{display:grid;grid-template-columns:1fr 1fr;gap:0 2px}nav .g button:only-c
 nav .g button:last-child:nth-child(even){grid-column:auto}
 .fv>div{display:flex}.fv .dl{width:36px;flex:none;text-align:center;padding:0;color:var(--dim)}#ff{display:flex;gap:6px;margin:4px 6px}#ff .p,nav .note .p{width:auto;display:inline-block;border:1px solid var(--main);font-size:15px;padding:0 10px}nav .note{margin:4px 10px}
 header button.go{background:#ffd34d;color:#1c2333;border-color:#ffd34d;font-weight:700}
-.f.s3{width:46px;text-align:center;padding:0 2px}.ta{width:100%;min-height:0;padding:8px 10px;line-height:1.5;resize:vertical;margin-bottom:8px;display:block}.p.x2{padding:0;width:42px;border-color:var(--line);color:var(--dim)}
+.f.s3{width:46px;text-align:center;padding:0 2px}.f.ta{width:100%;min-height:0;padding:8px 10px;line-height:1.5;resize:vertical;margin-bottom:8px;display:block}.p.x2{padding:0;width:42px;border-color:var(--line);color:var(--dim)}
 #echo{font-size:18px;color:var(--ink)}#panel i{font-family:"KaTeX_Math",serif}#info .val{color:var(--ink)}
 nav summary{display:none}
 main{padding:14px 18px 20px;background:var(--desk);display:flex;flex-direction:column;gap:10px}
@@ -105,7 +105,7 @@ body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}na
 @media(hover:hover){polyline[data-id]:hover,polygon[data-id]:hover{stroke:#2340b82b}.ar:hover{fill:#2340b814}circle[data-id]:hover{fill:#2340b82b}}
 @media(max-width:600px){#pop{position:fixed;left:0;right:0;bottom:0;width:auto;border-radius:16px 16px 0 0;max-height:56vh;overflow:auto}.pal button{aspect-ratio:1.7}}
 </style></head><body>
-<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.0.5</span></p>
+<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.0.6</span></p>
 <div class="b"><button id="undo">上一步</button><button id="redo">下一步</button><button id="stu" aria-pressed="false">看學生版</button><button id="bw" aria-pressed="false">看黑白印刷</button><button id="reset">回到範例</button><button id="cancel" hidden>取消</button><button id="done" class="go" hidden>放進去</button></div></header>
 <div id="app">
 <nav aria-label="選圖形"><details id="cat" open><summary>選圖形</summary><div class="cats" id="cats"></div></details></nav>
@@ -117,9 +117,9 @@ body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}na
 <div id="pop" role="dialog" aria-label="這個東西的選項" hidden></div>
 <div id="ms" aria-hidden="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script src="figure.js?v=1.0.5"></script>
-<script src="kinds.js?v=1.0.5"></script>
-<script src="panels.js?v=1.0.5"></script>
-<script src="editor.js?v=1.0.5"></script>
-<script src="app.js?v=1.0.5"></script>
+<script src="figure.js?v=1.0.6"></script>
+<script src="kinds.js?v=1.0.6"></script>
+<script src="panels.js?v=1.0.6"></script>
+<script src="editor.js?v=1.0.6"></script>
+<script src="app.js?v=1.0.6"></script>
 </body></html>

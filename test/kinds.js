@@ -382,7 +382,7 @@ KIND.venn=(h,S)=>{ const {add,pt,lab,area,arc}=h, three=S.n===3, r=1, d=three?.6
   const RG=three?{'100':[-1.0,.62],'010':[1.0,.62],'001':[0,-1.15],'110':[0,.72],'101':[-.58,-.24],'011':[.58,-.24],'111':[0,.08],'000':[1.78,-1.65]}:{'10':[-.95,0],'01':[.95,0],'11':[0,0],'00':[1.72,-1.12]}, Z='0'.repeat(n);
   const rect=[[-W,-hh],[W,-hh],[W,hh],[-W,hh]]; for(const k in RG)if(S.on[k]){const L=loops(q=>q===k);area('r'+k,(k===Z?[rect,...loops(q=>q!==Z)]:L).map(l=>l.map(p=>pt(p))),{c:'b',f:'l'});}
   if(S.U)add('U',rect.map(p=>pt(p)),{w:2},{closed:1}); C.forEach((c,i)=>arc('o'+i,c,r,r,0,360,{w:3}));
-  C.forEach((c,i)=>{const t=three?[140,40,-90][i]:[125,55][i];lab('n'+i,{tex:textTex(N[i]),at:[pt([c[0]+r*Math.cos(t*D),c[1]+r*Math.sin(t*D)])],ang:t*D,stay:1,gap:.06});}); if(S.U)lab('Ul',{tex:'U',at:[pt([-W,hh])],dirs:['se'],stay:1,gap:.12});
+  C.forEach((c,i)=>{const t=three?[140,40,-90][i]:[125,55][i];lab('n'+i,{tex:textTex(N[i]),at:[pt([c[0]+r*Math.cos(t*D),c[1]+r*Math.sin(t*D)])],ang:t*D,stay:1,gap:.06,box:[pt([i===1?.04:i===2?-W+.06:-W+(S.U?.36:.06),-hh]),pt([i===0?-.04:W-.06,hh])]});}); if(S.U)lab('Ul',{tex:'U',at:[pt([-W,hh])],dirs:['se'],stay:1,gap:.12});
   for(const k in RG)if(S.v[k]&&S.v[k].trim())lab('v'+k,{tex:textTex(S.v[k]),at:[pt(RG[k])],dirs:['c'],stay:1}); return G; };
 }
 if(typeof module!=='undefined')module.exports=Fig;
