@@ -26,7 +26,8 @@ function draw(){
   const el=$('stage'),W=el.clientWidth,H=el.clientHeight,b=F.box,w=b[2]-b[0],h=b[3]-b[1];
   if(!drag||!view||drag.t==='az')view={s:Math.max(4,Math.min((W-24)/w,(H-24)/h,78)),W,H,x:0,y:0},view.x=W/2-view.s*(b[0]+b[2])/2,view.y=H/2+view.s*(b[1]+b[3])/2;
   const s=view.s,PX=Fig.PT*s,X=v=>(view.x+v*s).toFixed(2),Y=v=>(view.y-v*s).toFixed(2); let o='',hA='',hB='',hC='',hD=''; // 由下到上：塗色、坐標軸、線、點
-  F.P.forEach((p,pi)=>{ const c=css(p.s.c,p.light), lw=Fig.WD[p.s.w][1]*PX, on=sel===p.id;
+  let padded=false; const pads=()=>{padded=true;(F.pads||[]).forEach(({r})=>{o+=`<rect x="${X(r[0])}" y="${Y(r[3])}" width="${(r[2]-r[0])*s}" height="${(r[3]-r[1])*s}" fill="#fff"/>`;});};
+  F.P.forEach((p,pi)=>{ if(!padded&&!p.area&&!p.light)pads(); const c=css(p.s.c,p.light), lw=Fig.WD[p.s.w][1]*PX, on=sel===p.id;
     if(p.ghost){const [x,y]=Fig.cm(F,p.pts[0]);hD+=`<circle data-id="${p.id}" data-h="${p.h}" cx="${X(x)}" cy="${Y(y)}" r="14" fill="transparent"/>`;return;}
     if(p.area){ const d=p.loops.map(l=>'M'+l.map(m=>{const q=Fig.cm(F,m);return X(q[0])+' '+Y(q[1]);}).join('L')+'Z').join('');
       if(p.s.f==='l')o+=`<path d="${d}" fill-rule="evenodd" fill="${doc.bw||p.s.c==='k'?'#dbdbdb':Fig.mix(Fig.hex(p.s.c),'#ffffff',.78)}"/>`;

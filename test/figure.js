@@ -165,8 +165,8 @@ const Fig = (() => {
     const nums=F.L.filter(l=>l.fix).sort((a,b)=>(b.keep||0)-(a.keep||0)); let dropped=0;
     nums.forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-l.w/2,a[1]]:[a[0],a[1]-.19-l.ht/2];
       // 被曲線或虛線壓到時，換到旁邊或軸的另一側
-      const over=q=>{const R=rect(l,q,.02);let v=0;for(const s of segs)for(let i=1;i<s.p.length;i++)v+=hits(R,s.p[i-1],s.p[i]);return v;};
-      if(over(c)>.04){ const b=l.num==='y',g=.09,X=l.w/2+g,Y=l.ht/2+g, C=b?[[-.17-l.w/2,Y],[-.17-l.w/2,-Y],[.17+l.w/2,0],[.17+l.w/2,Y],[.17+l.w/2,-Y]]:[[-X,-Y-.06],[X,-Y-.06],[0,Y+.1],[-X,Y+.04],[X,Y+.04]];
+      const over=q=>{const R=rect(l,q,.05);let v=0;for(const s of segs)for(let i=1;i<s.p.length;i++)v+=hits(R,s.p[i-1],s.p[i]);return v;};
+      if(over(c)>.02){ const b=l.num==='y',g=.09,X=l.w/2+g,Y=l.ht/2+g, C=b?[[-.17-l.w/2,Y],[-.17-l.w/2,-Y],[.17+l.w/2,0],[.17+l.w/2,Y],[.17+l.w/2,-Y]]:[[-X,-Y-.06],[X,-Y-.06],[0,Y+.1],[-X,Y+.04],[X,Y+.04]];
         let bv=over(c)-.02,bc=null; C.forEach((o,k)=>{const q=[a[0]+o[0],a[1]+o[1]],R=rect(l,q);if(rects.some(z=>near(R,z,.05))||dots.some(z=>ov(R,z)))return;const v=over(q)+k*.01;if(v<bv){bv=v;bc=q;}}); if(bc){c=bc;l.moved=1;} }
       if(rects.some(r=>near(rect(l,c),r,.05))){ if(!l.keep){l.skip=1;dropped++;return;} } put(l,c); });
     F.dropped=dropped;
@@ -184,6 +184,10 @@ const Fig = (() => {
         if(cost<bc-1e-9){bc=cost;best=[p,c];} });});
       l.at0=best[0]; put(l,best[1]); });
     F.L=F.L.filter(l=>!l.skip);
+    // 字落在斜線區裡：先在斜線上墊一塊白底，線和字再畫上去
+    const HA=F.P.filter(p=>p.area&&p.s.f!=='l').map(p=>p.loops.map(l=>l.map(q=>cm(F,q))));
+    const inA=(L,x,y)=>{let n=0;for(const l of L)for(let i=0,j=l.length-1;i<l.length;j=i++)if((l[i][1]>y)!==(l[j][1]>y)&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])n^=1;return n;};
+    F.pads=HA.length?F.L.filter(l=>{const R=rect(l,l.c0,.04);return HA.some(L=>[0,.25,.5,.75,1].some(u=>[0,.5,1].some(v=>inA(L,R[0]+(R[2]-R[0])*u,R[1]+(R[3]-R[1])*v))));}).map(l=>({l,r:rect(l,l.c0,.04)})):[];
     { let b=[1e9,1e9,-1e9,-1e9]; const inc=(x,y)=>{b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)];};
       F.P.forEach(p=>p.ghost||p.pts.forEach(q=>inc(...cm(F,q)))); F.L.forEach(l=>{const r=rect(l,l.c0);inc(r[0],r[1]);inc(r[2],r[3]);}); F.tight=[b[0]-.25,b[1]-.25,b[2]+.25,b[3]+.25]; const T=F.tight,B=F.box; F.box=B?[Math.min(B[0],T[0]),Math.min(B[1],T[1]),Math.max(B[2],T[2]),Math.max(B[3],T[3])]:T; }
     return F;
@@ -206,8 +210,9 @@ const Fig = (() => {
     if(solid)['x','y','z'].forEach((k,i)=>opt.unshift(k+'={('+F.vecs[i].map(v=>n(v)+'cm').join(',')+')}')); else opt.unshift('x='+sg(F.unit[0])+'cm','y='+sg(F.unit[1])+'cm');
     o.push('\\begin{tikzpicture}['+opt.join(', ')+']');
     if(solid)for(const k of F.used)o.push('  \\coordinate ('+k+') at ('+F.names[k].map(n).join(',')+');');
-    const done=new Set();
-    F.P.forEach(p=>{ if(p.ghost)return;
+    const done=new Set(); let padded=!(F.pads||[]).length;
+    const pads=()=>{padded=true;F.pads.forEach(({l})=>{const x=l.w/2+.04,y=l.ht/2+.04,q=(a,b)=>co({...l.at0,ox:l.at0.ox+l.off[0]+a,oy:l.at0.oy+l.off[1]+b});o.push('  \\fill[white] '+[q(-x,-y),q(x,-y),q(x,y),q(-x,y)].join(' -- ')+' -- cycle;');});};
+    F.P.forEach(p=>{ if(!padded&&!p.area&&!p.light)pads(); if(p.ghost)return;
       if(p.area){ const thin=l=>{const k=l.length>40?Math.max(1,Math.floor(l.length/120)):1;return l.filter((q,i)=>i%k===0||i===l.length-1);};
         const path=p.loops.map(l=>thin(l).map(co).join(' -- ')+' -- cycle').join(' '), c=p.s.c, eo=p.loops.length>1;
         const lightC=bw?'black!14':COL[c]?(c==='k'?'black!14':COL[c][2]+'!22'):texCol(mix(c,'#ffffff',.78));
