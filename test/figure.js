@@ -163,19 +163,24 @@ const Fig = (() => {
     F.L.filter(l=>pins[l.id]).forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0);l.pinned=1;put(l,[a[0]+pins[l.id][0],a[1]+pins[l.id][1]]);});
     // 數字：一定要的先放，擠不下的省略
     const nums=F.L.filter(l=>l.fix).sort((a,b)=>(b.keep||0)-(a.keep||0)); let dropped=0;
-    nums.forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0);const c=l.num==='y'?[a[0]-.17-l.w/2,a[1]]:[a[0],a[1]-.19-l.ht/2];
+    nums.forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-l.w/2,a[1]]:[a[0],a[1]-.19-l.ht/2];
+      // 被曲線或虛線壓到時，換到旁邊或軸的另一側
+      const over=q=>{const R=rect(l,q,.02);let v=0;for(const s of segs)for(let i=1;i<s.p.length;i++)v+=hits(R,s.p[i-1],s.p[i]);return v;};
+      if(over(c)>.04){ const b=l.num==='y',g=.09,X=l.w/2+g,Y=l.ht/2+g, C=b?[[-.17-l.w/2,Y],[-.17-l.w/2,-Y],[.17+l.w/2,0],[.17+l.w/2,Y],[.17+l.w/2,-Y]]:[[-X,-Y-.06],[X,-Y-.06],[0,Y+.1],[-X,Y+.04],[X,Y+.04]];
+        let bv=over(c)-.02,bc=null; C.forEach((o,k)=>{const q=[a[0]+o[0],a[1]+o[1]],R=rect(l,q);if(rects.some(z=>near(R,z,.05))||dots.some(z=>ov(R,z)))return;const v=over(q)+k*.01;if(v<bv){bv=v;bc=q;}}); if(bc){c=bc;l.moved=1;} }
       if(rects.some(r=>near(rect(l,c),r,.05))){ if(!l.keep){l.skip=1;dropped++;return;} } put(l,c); });
     F.dropped=dropped;
     const rest=F.L.filter(l=>!l.fix&&!pins[l.id]).sort((a,b)=>(b.first||0)-(a.first||0)||(a.late||0)-(b.late||0));
-    rest.forEach(l=>{ let best=null,bc=1e9; const dl=l.dirs?l.dirs.map(d=>DIR[d]):[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6].map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);
-      l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0]:[0,.12,.3,.55])dl.forEach((d,di)=>{
+    rest.forEach(l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
+      const dl=l.dirs?all.map(d=>DIR[d]):(l.inside?[0,.3,-.3]:[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]).map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);
+      l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0,.15]:[0,.12,.3,.55,.8])dl.forEach((d,di)=>{
         // 標籤的邊緣（不是中心）離點固定距離
         const u=l.dirs?d:d, n=Math.hypot(...u)||1, ux=u[0]/n, uy=u[1]/n, g=l.gap+r;
         const c=l.dirs?[a[0]+d[0]*(l.w/2+(d[1]?g*.6:g)),a[1]+d[1]*(l.ht/2+(d[0]?g*.6:g))]
           :(()=>{const k=Math.min(Math.abs(ux)>1e-6?(l.w/2)/Math.abs(ux):1e9,Math.abs(uy)>1e-6?(l.ht/2)/Math.abs(uy):1e9);return [a[0]+ux*(k+g),a[1]+uy*(k+g)];})();
-        let cost=di*.06+ai*.25+r*1.6; const R=rect(l,c,.05);
+        let cost=di*.06+ai*.25+r*1.6+(di>=own?.6:0); const R=rect(l,c,.05);
         for(const q of rects){const o=ov(R,q);if(o)cost+=30+o*40;} for(const q of dots)if(ov(R,q))cost+=12;
-        for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2);}
+        for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2)*2;}
         if(cost<bc-1e-9){bc=cost;best=[p,c];} });});
       l.at0=best[0]; put(l,best[1]); });
     F.L=F.L.filter(l=>!l.skip);
@@ -222,10 +227,10 @@ const Fig = (() => {
     });
     const nd=(l,at,t)=>{const off=l.off, m={...l.at0,ox:l.at0.ox+(l.num==='y'?off[0]+l.w/2:off[0]),oy:l.at0.oy+off[1]};const c=col(l.c); const a=[];if(l.num==='y')a.push('anchor=east');if(c!=='black')a.push('text='+c);
       return '\\node'+(a.length?'['+a.join(', ')+']':'')+' at '+(at?at(m):co(m))+' {$'+(t||l.tex)+'$};';};
-    if(!F.cmOnly)for(const k of ['x','y']){ const by={}; F.L.filter(l=>l.num===k&&!l.pinned).forEach(l=>{const key=n(l.off[1]);(by[key]=by[key]||[]).push(l);});
+    if(!F.cmOnly)for(const k of ['x','y']){ const by={}; F.L.filter(l=>l.num===k&&!l.pinned&&!l.moved).forEach(l=>{const key=n(l.off[1]);(by[key]=by[key]||[]).push(l);});
       for(const g of Object.values(by)){ const simple=g.every(l=>l.tex===n(l.at0.m[k==='x'?0:1])), i=k==='x'?0:1;
         o.push('  \\foreach \\t'+(simple?'':'/\\s')+' in {'+g.map(l=>n(l.at0.m[i])+(simple?'':'/'+(/[,\/]/.test(l.tex)?'{'+l.tex+'}':l.tex))).join(',')+'} '+nd(g[0],m=>{const q=m.m.map(n);q[i]='\\t';return co({...m,m:[0,0]}).replace('0,0',q.join(','));},simple?'\\t':'\\s')); } }
-    F.L.filter(l=>!l.num||F.cmOnly||l.pinned).forEach(l=>o.push('  '+nd(l)));
+    F.L.filter(l=>!l.num||F.cmOnly||l.pinned||l.moved).forEach(l=>o.push('  '+nd(l)));
     o.push('\\end{tikzpicture}'); return o.join('\n');
   }
   return {KIND,at2,ev,isC,is,N,pgf,hasFracPow,resetPeak:()=>{peak=0;},peak:()=>peak,frac,niceTex,rule,POS,mult,hatch,HD,texCol,at:ev,hex,mix,parse,value,simp,tex,plain,nice,textTex,build,layout,tikz,cm,COL,WD,DS,TIP,tipSize,PT};
