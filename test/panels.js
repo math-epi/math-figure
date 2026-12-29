@@ -71,6 +71,8 @@ const CAT=[['數線',[['不等式解集','line'],['距離與分點','dist']]],
  ['圓錐曲線與區域',[['圓','conic:circle'],['橢圓','conic:ellipse'],['拋物線','conic:para'],['雙曲線','conic:hyper'],['不等式區域','region']]],
  ['立體圖形',[['四面體','solid'],['正方體','poly:cube'],['長方體','poly:box'],['角錐','poly:pyr'],['角柱','poly:pri'],['圓柱','round:cyl'],['圓錐','round:cone'],['圓台','round:frus'],['球','round:ball'],['空間坐標','space']]],
  ['統計與機率',[['長條圖','bar'],['直方圖','hist'],['散布圖','scat'],['盒狀圖','box'],['常態曲線','norm'],['樹狀圖','tree'],['文氏圖','venn']]]];
+// 選單裡函數再依種類分成一列一列；按鈕用短名稱，完整名稱放在提示裡
+const FGROUP=[['多項式',[['linear','一次'],['quad','二次'],['cubic','三次']]],['絕對值',[['abs','一個'],['abs2','兩個相加']]],['根號分式',[['sqrt','根號'],['recip','反比例']]],['指數對數',[['exp','指數'],['log','對數']]],['三角函數',[['sin','sin'],['cos','cos'],['tan','tan']]],['其他',[['piece','分段'],['custom','自己輸入']]]];
 const VAR={func:'ft',conic:'ct',quad:'qt',poly:'pt',round:'rt'};
 const TITLE=Object.fromEntries(CAT.flatMap(c=>c[1]).map(i=>[i[1],i[0]]));
 const key=(k,S)=>VAR[k]?k+':'+S[VAR[k]]:k;
@@ -171,5 +173,5 @@ const ACT={ view:S=>{S.el=20;S.az=115;}, reg:S=>{try{S.h=Fig.nice(num(S.a)*Math.
  fit:(S,k)=>{const f=(lo,hi)=>{const w=Math.max(hi-lo,1e-9),d=[1,2,5,10].map(m=>m*10**Math.floor(Math.log10(w/6))).find(d=>w/d<=9)||w/6,r=v=>String(+v.toPrecision(8));return[r(Math.floor(lo/d)*d-d*.5),r(Math.ceil(hi/d)*d+d*.9),r(d)];}; const N=s=>String(s).split(/[,，、\s]+/).filter(Boolean).map(t=>{try{return num(t);}catch(e){return NaN;}}).filter(v=>!isNaN(v));
   if(k==='box'){const v=S.groups.flatMap(g=>N(g.d));if(v.length)[S.ax.x0,S.ax.x1,S.ax.dx]=f(Math.min(...v),Math.max(...v));}
   else{const P=S.data.split(/\n|;|；/).map(N).filter(p=>p.length===2);if(!P.length)return;const X=P.map(p=>p[0]),Y=P.map(p=>p[1]);[S.ax.x0,S.ax.x1,S.ax.dx]=f(Math.min(...X),Math.max(...X));[S.ax.y0,S.ax.y1,S.ax.dy]=f(Math.min(...Y),Math.max(...Y));const r=(num(S.ax.x1)-num(S.ax.x0))/(num(S.ax.y1)-num(S.ax.y0))*.75;S.ax.ratio=String(+r.toPrecision(3));S.ax.ratioFit=1;} } };
-return {T,setExpr,DEFS,CAT,VAR,TITLE,key,pick,TPL,MAX,PANEL,axisPanel,hasAx,name,group,extra,DRAG,HINT,ACT,row,seg,chk,esc,mx};
+return {T,setExpr,DEFS,CAT,VAR,TITLE,key,pick,TPL,MAX,PANEL,axisPanel,hasAx,name,group,extra,DRAG,HINT,ACT,row,seg,chk,esc,mx,FGROUP};
 })();

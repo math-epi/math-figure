@@ -1,5 +1,5 @@
 {
-const $=i=>document.getElementById(i), clone=o=>JSON.parse(JSON.stringify(o)), {T,DEFS,CAT,VAR,TITLE,key,PANEL,axisPanel,hasAx,row,seg,chk,esc,setExpr}=FigUI;
+const $=i=>document.getElementById(i), clone=o=>JSON.parse(JSON.stringify(o)), {T,DEFS,CAT,VAR,TITLE,key,PANEL,axisPanel,hasAx,row,seg,chk,esc,setExpr,FGROUP}=FigUI;
 const KEY='math-figure-demo-1', FAV='math-figure-fav-1', TURN=['solid','poly','space','round'];
 const DEF=()=>{const d={kind:'func',bw:false,student:false,...DEFS()};setExpr(d.func);return d;};
 let doc=DEF();
@@ -122,7 +122,7 @@ $('pop').addEventListener('input',e=>{ if(e.target.id==='oc')setSt('c',e.target.
   $('pop').addEventListener('pointermove',e=>{if(m){$('pop').style.left=e.clientX-m[0]+'px';$('pop').style.top=e.clientY-m[1]+'px';}});
   for(const t of ['pointerup','pointercancel'])$('pop').addEventListener(t,()=>{m=null;}); }
 /* ---------- 選單與常用圖 ---------- */
-$('cats').innerHTML='<div id="fav"></div>'+CAT.map(c=>`<div><h2>${c[0]}</h2><div class="g">${c[1].map(i=>`<button data-go="${i[1]}">${i[0]}</button>`).join('')}</div></div>`).join('');
+$('cats').innerHTML='<div id="fav"></div>'+CAT.map(c=>`<div class="cg"><h2>${c[0]}</h2>${c[1][0][1].startsWith('func:')?FGROUP.map(g=>`<div class="fg" role="group" aria-label="${g[0]}"><span>${g[0]}</span>${g[1].map(q=>`<button data-go="func:${q[0]}" title="${TITLE['func:'+q[0]]}" aria-label="${TITLE['func:'+q[0]]}">${q[1]}</button>`).join('')}</div>`).join(''):`<div class="g">${c[1].map(i=>`<button data-go="${i[1]}">${i[0]}</button>`).join('')}</div>`}</div>`).join('');
 const favs=()=>{try{return JSON.parse(localStorage.getItem(FAV))||[];}catch(e){return [];}};
 const saveFav=L=>{try{localStorage.setItem(FAV,JSON.stringify(L));return true;}catch(e){return false;}};
 function drawFav(msg=''){ $('fav').innerHTML=`<h2>我的常用圖</h2><div class="fv">${favs().map((q,i)=>`<div><button data-fav="${i}">${esc(q.name)}</button><button class="dl" data-del="${i}" aria-label="刪掉常用圖 ${esc(q.name)}" title="刪掉">✕</button></div>`).join('')}</div><form id="ff"><input class="f w" id="fn" placeholder="取個名字" aria-label="常用圖的名稱" autocomplete="off" maxlength="20"><button class="p">存起來</button></form><p class="note" role="status">${msg||(favs().length?'':'目前這張圖可以存起來，下次直接點出來改。')}</p>`; }
