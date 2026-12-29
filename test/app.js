@@ -13,10 +13,10 @@ const change=(fn,k)=>mut(S=>{const has=Object.keys(S.txt).length,a=has&&autos();
 const go=(a,b)=>{if(!a.length)return;b.push(JSON.stringify(doc));doc=JSON.parse(a.pop());lastK=null;sel=null;closePop();render(true);};
 /* ---------- 量標籤 ---------- */
 const cache=new Map();
-const kx=t=>{try{return katex.renderToString('{'+t+'}',{throwOnError:true,macros:{'\\vv':'\\overrightarrow{#1}'},strict:false,trust:false});}catch(e){return null;}};
+const kx=t=>{try{return katex.renderToString('{'+t+'}',{throwOnError:true,macros:{'\\vv':'\\overrightarrow{#1}','\\npar':'\\nparallel'},strict:false,trust:false});}catch(e){return null;}};
 const html=t=>window.katex?(kx(t)||'<span class="katex">'+esc(t)+'</span>'):'<span class="katex"><i>'+esc(t.replace(/\\text\{([^}]*)\}/g,'$1').replace(/[\\{}]/g,''))+'</i></span>';
 function measure(t){ if(cache.has(t))return cache.get(t); const m=$('ms'); m.innerHTML='<span style="display:inline-block">'+html(t)+'</span>'; const o=m.firstChild.getBoundingClientRect(), bs=[...m.querySelectorAll('.base')]; let r;
-  if(bs.length){const q=bs.map(b=>b.getBoundingClientRect()),s=m.querySelector('.base>.strut').getBoundingClientRect();r={w:(Math.max(...q.map(b=>b.right))-q[0].left)/100,h:s.height/100,d:0,ox:(q[0].left-o.left)/100,oy:(s.top-o.top)/100};}
+  if(bs.length){const q=bs.map(b=>b.getBoundingClientRect()),S=[...m.querySelectorAll('.base>.strut')].map(b=>b.getBoundingClientRect()),s={top:Math.min(...S.map(b=>b.top)),height:Math.max(...S.map(b=>b.bottom))-Math.min(...S.map(b=>b.top))};r={w:(Math.max(...q.map(b=>b.right))-q[0].left)/100,h:s.height/100,d:0,ox:(q[0].left-o.left)/100,oy:(s.top-o.top)/100};}
   else r={w:o.width/100,h:.7,d:.2,ox:0,oy:.15}; m.textContent='';cache.set(t,r);return r; }
 /* ---------- 畫面 ---------- */
 let fig,view,sel=null,drag=null,tab='cond';
@@ -51,7 +51,7 @@ function draw(){
   // 細的、後面的先墊底，曲線和點在上面才點得到
   $('svg').innerHTML=o+hA+hB+hC+hD;
   const f=S.fs*Fig.PT*s;
-  $('lbs').innerHTML=F.L.map(l=>{const m=measure(l.tex),x=view.x+(l.c0[0]-l.w/2)*s-m.ox*f,y=view.y-(l.c0[1]+l.ht/2)*s-m.oy*f;
+  $('lbs').innerHTML=F.L.map(l=>{const m=measure(l.tex),x=view.x+(l.c0[0]-l.w/2)*s-m.ox*f,y=view.y-(l.c0[1]+l.h0/2)*s-m.oy*f;
     return `<div class="lb${sel===l.id?' on':''}" data-l="${esc(l.id)}" style="font-size:${f.toFixed(2)}px;transform:translate(${x.toFixed(2)}px,${y.toFixed(2)}px);color:${css(l.c)}">${html(l.tex)}</div>`;}).join('');
   el.classList.toggle('solid',TURN.includes(doc.kind));
   $('info').innerHTML=`<span>印出來約 ${(F.tight[2]-F.tight[0]).toFixed(1)} × ${(F.tight[3]-F.tight[1]).toFixed(1)} 公分</span>`+(F.info?`<span class="val">${esc(F.info)}</span>`:'')+(F.dropped?'<span>有些數字會擠在一起，已自動省略</span>':'')+[...new Set(F.notes)].map(n=>`<span style="color:var(--hot)">${esc(n)}</span>`).join('');
@@ -77,14 +77,14 @@ function selbar(force){
   const k=[k0,sel,!!S.pos[sel],doc.bw].join(); const c=l?l.c:p.s.c;
   if(k!==popKey||force){ const fresh=box.hidden||popKey.split(',')[1]!==sel; popKey=k; const num=isNum(sel), ax=sel==='axis', W=[[1,wI(1),'細'],[2,wI(2),'中'],[3,wI(3),'粗']], line=fig.P.some(x=>x.id===sel&&!x.dot&&!x.area&&!x.ghost);
     box.innerHTML=`<div class="ph"><b>${esc(FigUI.name(sel,k0,!!l))}</b><button class="x" data-a="close" aria-label="關閉">✕</button></div>`
-     +(l&&!num&&!/\\vv|\\begin/.test(l.tex)?`<input class="f w tx" id="ltxt" aria-label="標籤文字" autocomplete="off" value="${esc(S.txt[sel]!==undefined?S.txt[sel]:back(l.tex))}">`:'')
+     +(l&&!num?FigUI.mx('ltxt',`<input class="f w tx" id="ltxt" aria-label="標籤文字" autocomplete="off" value="${esc(S.txt[sel]!==undefined?S.txt[sel]:friendly(l.tex))}">`,'w'):'')
      +(doc.bw?'<p class="note">正在看黑白印刷，先不能選顏色。</p>':`<div class="pal" role="group" aria-label="顏色">${PAL.map(q=>`<button data-c="${q[1]}" style="background:${q[1]}" title="${q[0]}" aria-label="${q[0]}"></button>`).join('')}</div><label class="oc"><input type="color" id="oc">其他顏色</label>`)
      +(p&&p.area?row('塗法',stg('f',[['l',fI('l'),'淡色'],['h',fI('h'),'斜線'],['g',fI('g'),'反方向斜線'],['x',fI('x'),'交叉線']],'塗法')):'')
      +(line&&!ax&&sel!=='grid'?row('粗細',stg('w',W,'粗細'))+row('線型',stg('d',[['s',dashI('s'),'實線'],['d',dashI('d'),'虛線'],['t',dashI('t'),'點線']],'線型')):'')
      +FigUI.extra(sel,k0,S)+(FigUI.group(sel,fig,!!l).length?'<button class="p" data-a="all">同類的都用這個樣式</button>':'')
      +(ax||num||sel==='grid'?'':'<label class="c"><input type="checkbox" id="tea">只印在教師版</label>')
      +`<div class="pf">${l&&S.pos[sel]?'<button class="t" data-a="auto">放回自動位置</button>':''}${num?'':'<button class="t" data-a="hide">隱藏</button>'}<button class="t" data-a="undo1">恢復原樣</button></div>`;
-    box.hidden=false; if(fresh)place(); }
+    box.hidden=false; showMath(); if(fresh)place(); }
   const h=Fig.hex(c).toLowerCase(); box.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===h)); if($('oc')&&document.activeElement!==$('oc'))$('oc').value=h; if($('tea'))$('tea').checked=!!(S.st[stId(sel)]||{}).t;
   if(p){const q=fig.P.find(x=>x.id===sel&&!x.dot)||p;box.querySelectorAll('[data-st]').forEach(b=>{const[k2,v]=b.dataset.st.split(':');b.setAttribute('aria-pressed',String(q.s[k2])===v);});}
 }
@@ -97,9 +97,12 @@ function place(){ const b=$('pop'); if(innerWidth<=600){b.style.left=b.style.top
   b.style.left=x+scrollX+'px';b.style.top=Math.max(8,y)+scrollY+'px'; }
 const closePop=()=>{pop=null;$('pop').hidden=true;$('pop').textContent='';popKey='';};
 // 點到別的地方就收起來，不擋路
-addEventListener('pointerdown',e=>{if(pop&&!e.target.closest('#pop,#stage')){sel=null;closePop();draw();}},true);
+addEventListener('pointerdown',e=>{if(pop&&!e.target.closest('#pop,#stage,.mm,.mk-ov,.mm-menu')){sel=null;closePop();draw();}},true);
 // TeX → 老師看得懂的打法
-const back=t=>{let s=t;for(let i=0;i<3;i++)s=s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,'$1/$2').replace(/\\sqrt\{([^{}]*)\}/g,'sqrt($1)').replace(/\^\{\\circ\}/g,'°').replace(/\^\{([^{}]*)\}/g,(m,a)=>a.length>1?'^('+a+')':'^'+a).replace(/_\{([^{}]*)\}/g,(m,a)=>a.length>1?'_('+a+')':'_'+a).replace(/\\text\{([^{}]*)\}/g,'$1');return s.replace(/\\colon ?/g,':').replace(/\\cdot ?/g,'*').replace(/\\approx ?/g,'≈').replace(/\\le(?![a-z]) ?/g,'≤').replace(/\\ge(?![a-z]) ?/g,'≥').replace(/\\ /g,' ').replace(/\\/g,'');};
+const back=t=>{let s=t;for(let i=0;i<3;i++)s=s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,'$1/$2').replace(/\\sqrt\{([^{}]*)\}/g,'sqrt($1)').replace(/\^\{\\circ\}/g,'°').replace(/\^\{([^{}]*)\}/g,(m,a)=>a.length>1?'^('+a+')':'^'+a).replace(/_\{([^{}]*)\}/g,(m,a)=>a.length>1?'_('+a+')':'_'+a).replace(/\\text\{([^{}]*)\}/g,'$1');return s.replace(/\\colon ?/g,':').replace(/\\cdot ?/g,'*').replace(/\\approx ?/g,'≈').replace(/\\le(?![a-z]) ?/g,'≤').replace(/\\ge(?![a-z]) ?/g,'≥').replace(/\\ /g,' ').replace(/\\mathrel\{\/\\!\/\}/g,'∥').replace(/\\([a-z]+) ?/g,(m,a)=>{const k=Object.keys(Fig.SYM).find(i=>Fig.SYM[i]==='\\'+a);return k||m;}).replace(/\\/g,'');};
+// 編輯器給的 LaTeX，能寫成一般打法的就寫成一般打法（A∩B、x^2），不能的才照原樣留著
+const flat=t=>t.replace(/\\frac(\d)(\d)/g,'\\frac{$1}{$2}').replace(/([\^_])([A-Za-z0-9])/g,'$1{$2}').replace(/\^\\circ(?![a-z])/g,'^{\\circ}').replace(/\\emptyset/g,'\\varnothing').replace(/\\(?:rightarrow)(?![a-z])/g,'\\to').replace(/\\leq?(?![a-z])/g,'\\le').replace(/\\geq?(?![a-z])/g,'\\ge').replace(/\\neq?(?![a-z])/g,'\\ne').replace(/\^\{\\prime\}/g,"'");
+const friendly=t=>{const a=flat(t),b=back(a).replace(/ +/g,' ').trim();return b&&!b.includes('\\')&&Fig.textTex(b).replace(/ /g,'')===a.replace(/ /g,'')?b:t;};
 const setSt=(k,v,key)=>mut(S=>{const id=stId(sel);S.st[id]={...S.st[id],[k]:v};if(id==='bars'&&k==='c')S.st.barl={...S.st.barl,c:v};},key);
 const act=e=>{const b=e.target.closest('button');if(!b)return; const a=b.dataset.a;
   if(b.dataset.c){const h=b.dataset.c,k=Object.keys(Fig.COL).find(i=>Fig.COL[i][1]===h);setSt('c',k||h);}
@@ -146,10 +149,25 @@ function sync(){
   all('[data-n]').forEach(e=>{e.textContent=get(S,e.dataset.n);});
   all('[data-s]').forEach(g=>{const v=String(get(S,g.dataset.s));g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));});
   if($('echo')){try{$('echo').innerHTML=html('y='+Fig.tex(Fig.simp(Fig.parse(S.expr))));}catch(e){$('echo').textContent='（還沒打完）';}}
+  showMath();
   document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===key(doc.kind,S)));
   $('undo').disabled=!past.length;$('redo').disabled=!next.length;$('bw').setAttribute('aria-pressed',doc.bw);$('stu').setAttribute('aria-pressed',doc.student);
 }
-function render(f){draw();selbar(f);sync();if(!embed)try{localStorage.setItem(KEY,JSON.stringify(doc));}catch(e){}}
+/* ---------- 數學式欄位：打不出來的式子直接顯示成數學式，點它就能再改 ---------- */
+function showMath(){ document.querySelectorAll('.mx').forEach(w=>{const i=w.querySelector('input'),v=w.querySelector('.mv'),x=w.querySelector('.fx'),on=i.value.includes('\\')&&document.activeElement!==i;
+  if(v.hidden===on){v.hidden=!on;w.classList.toggle('on',on);i.tabIndex=on?-1:0;x.textContent=on?'✕':'∑';x.title=on?'清掉這個數學式':'用數學式編輯器輸入';x.setAttribute('aria-label',x.title);}
+  if(on&&v.dataset.t!==i.value){v.dataset.t=i.value;v.innerHTML=html(i.value);v.title='修改這個數學式';v.setAttribute('aria-label',v.title);} }); }
+const hint=t=>{$('sel').innerHTML='<span class="hint" style="color:var(--hot)">'+t+'</span>';};
+function openMath(id){ const el=$(id);if(!el)return; const p=el.dataset.p,k=doc.kind,lid=sel,v=el.value;
+  const put=s=>{ if(doc.kind!==k)return; if(id==='ltxt')return setTxt(lid,s); const q=p.split('.');q.pop();if(q.length&&get(doc[k],q.join('.'))==null)return; change(S=>set(S,p,s)); };
+  MathField.open(el.closest('.mx'),v.trim()?Fig.textTex(v):'',t=>{ if(window.katex&&!kx(t)){hint('這個式子圖上畫不出來，沒有放進去。請換個寫法再試。');return;} put(friendly(t)); showMath(); })
+   .catch(()=>hint('數學式編輯器載入不了，請檢查網路後再按一次。')); }
+function setTxt(id,v){ if(v.trim())mut(S=>{if(id==='nx'&&S.ax)S.ax.lx=v;else if(id==='ny'&&S.ax)S.ax.ly=v;else S.txt[id]=v;}); else mut(S=>{if(id==='nx'&&S.ax)S.ax.lx='x';else if(id==='ny'&&S.ax)S.ax.ly='y';else delete S.txt[id];}); if(sel===id)selbar(true); }
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!b)return;const id=b.dataset.fx,el=$(id);if(b.classList.contains('fx')&&b.parentNode.classList.contains('on')){MathField.close();if(id==='ltxt')setTxt(sel,'');else change(S=>set(S,el.dataset.p,''));showMath();if($(id))$(id).focus();}else openMath(id);});
+document.addEventListener('focusin',e=>{if(e.target.closest('.mx'))showMath();});document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('.mx'))setTimeout(showMath,0);});
+// 和考卷、講義一樣，在欄位裡按 Alt+M（Mac 是 Option+M）也會開
+addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||e.code!=='KeyM'||MathField.busy())return;e.preventDefault();e.stopImmediatePropagation();const i=document.activeElement;if(i&&i.closest('.mx')&&!e.repeat)openMath(i.closest('.mx').querySelector('input').id);},true);
+function render(f){if(f)MathField.close();draw();selbar(f);sync();if(!embed)try{localStorage.setItem(KEY,JSON.stringify(doc));}catch(e){}}
 for(const R of [$('panel'),$('pop')])R.addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;change(S=>set(S,p,v),p);});
 $('panel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='quick')$('qgo').click();});
 for(const R of [$('panel'),$('pop')])R.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.closest('[data-s]'),D=b.dataset;
@@ -194,7 +212,7 @@ addEventListener('pointermove',e=>{ if(!drag||e.pointerId!==drag.pid||drag.t==='
 const end=e=>{ if(!drag||e.pointerId!==drag.pid)return; const d=drag;drag=null; if(d.moved){past.push(d.snap);next=[];lastK=null;} else if(e.type==='pointerup'){sel=d.id||null;closePop();if(sel){const lb=d.t==='lb'&&[...document.querySelectorAll('.lb')].find(x=>x.dataset.l===sel);const b=lb?lb.getBoundingClientRect():{left:e.clientX-8,right:e.clientX+8,top:e.clientY-8,bottom:e.clientY+8};pop={left:b.left,right:b.right,top:b.top,bottom:b.bottom};}} else return; render(); };
 addEventListener('pointerup',end);addEventListener('pointercancel',end);
 st.addEventListener('dblclick',e=>{if(e.target.closest('.lb')&&$('ltxt')){$('ltxt').focus();$('ltxt').select();}});
-addEventListener('keydown',e=>{ const ae=document.activeElement, inF=/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&ae.type!=='checkbox'&&ae.type!=='range';
+addEventListener('keydown',e=>{ if(MathField.busy())return; const ae=document.activeElement, inF=/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&ae.type!=='checkbox'&&ae.type!=='range';
   if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();e.key.toLowerCase()==='y'||e.shiftKey?go(next,past):go(past,next);return;}
   if(e.key==='Escape'&&sel){sel=null;closePop();render();return;}
   if(inF||!sel)return; const l=fig.L.find(x=>x.id===sel),k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];

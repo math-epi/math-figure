@@ -57,7 +57,7 @@ KIND.dist=(h,S)=>{ const A=axes(h,S.ax,{line:1}), {rd,add,dot,pt,lab,errs}=h, V=
   S.pts.forEach((q,i)=>{const v=rd('pts.'+i+'.v',q.v),n=q.n.trim()||'P'+i;V[n]=v.v;});
   if(S.ratio){const a=V[S.ra],b=V[S.rb],m=rd('m',S.m,POS),n=rd('n',S.n,POS);if(a===undefined||b===undefined)errs.ra='找不到這兩個點';else V[S.rp.trim()||'P']=(n.v*a+m.v*b)/(m.v+n.v);}
   Object.entries(V).forEach(([n,v],i)=>{ if(v<A.x0||v>A.x1){h.notes.push('有點超出數線範圍');return;} dot('p:'+n,pt([v,0]),false,{c:'r',w:2},i<S.pts.length?{h:'q'+i}:{}); if(S.vals)A.wantX(v,niceTex(v),1); lab('n:'+n,{tex:textTex(n),at:[pt([v,0])],dirs:['n'],gap:.14,first:1}); });
-  const wd=w=>{const [p,q]=names(w);return Math.abs(V[p]-V[q])||0;}; words(S.spans).sort((p,q)=>wd(p)-wd(q)).forEach((w,i)=>{ const [p,q]=names(w); if(V[p]===undefined||V[q]===undefined){errs.spans='找不到 '+w;return;} const a=Math.min(V[p],V[q]),b=Math.max(V[p],V[q]),H=.85+i*.62, id='s'+i;
+  const wd=w=>{const [p,q]=names(w);return Math.abs(V[p]-V[q])||0;}; const step=words(S.spans).some(w=>/frac/.test(niceTex(wd(w))))?.92:.62; words(S.spans).sort((p,q)=>wd(p)-wd(q)).forEach((w,i)=>{ const [p,q]=names(w); if(V[p]===undefined||V[q]===undefined){errs.spans='找不到 '+w;return;} const a=Math.min(V[p],V[q]),b=Math.max(V[p],V[q]),H=.85+i*step, id='s'+i;
     add(id,[pt([a,0],0,H),pt([b,0],0,H)],{c:'b',w:2},{tip:'stealth',both:true}); [a,b].forEach(v=>add('drop',[pt([v,0],0,.52),pt([v,0],0,H+.1)],{c:'y',w:1,d:'d'}));
     lab('l'+id,{tex:niceTex(b-a),at:[pt([(a+b)/2,0],0,H)],dirs:['n'],gap:.09,c:h.st(id,{c:'b'}).c}); });
   A.finish(); return A; };

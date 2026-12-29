@@ -94,12 +94,13 @@ const Fig = (() => {
   function textTex(s) {
     s=String(s).trim(); if(!s)return '';
     if(s.includes('\\')){ return s; }
-    s=s.replace(/[−–]/g,'-').replace(/[{}#%&$~]/g,c=>c==='~'?' ':'\\'+c);
+    s=s.replace(/[Ａ-Ｚａ-ｚ０-９＋－＝／＾＿＜＞]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[−–]/g,'-').replace(/[{}#%&$~]/g,c=>c==='~'?' ':'\\'+c);
     const CJ='[\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef\\u3000-\\u30ff]+';
     return s.split(new RegExp('('+CJ+')')).map((t,i)=>i%2?'\\text{'+t+'}':(i&&/^ +\S/.test(t)?'\\ ':'')+mathTex(t.trim())+(/\S +$/.test(t)?'\\ ':'')).join('');
   }
+  const SYM={'∩':'\\cap','∪':'\\cup','⊂':'\\subset','⊆':'\\subseteq','∈':'\\in','∉':'\\notin','∅':'\\varnothing','×':'\\times','÷':'\\div','±':'\\pm','⊥':'\\perp','≈':'\\approx','∞':'\\infty','→':'\\to'};
   function mathTex(t) {
-    t=t.replace(/[²³⁴]/g,c=>'^'+('²³⁴'.indexOf(c)+2)).replace(/√/g,'sqrt').replace(/π/g,'pi').replace(/<=|≤/g,'\\le ').replace(/>=|≥/g,'\\ge ').replace(/!=|≠/g,'\\ne ').replace(/°/g,'^{\\circ}').replace(/△/g,'\\triangle ').replace(/∠/g,'\\angle ');
+    t=t.replace(/[²³⁴]/g,c=>'^'+('²³⁴'.indexOf(c)+2)).replace(/√/g,'sqrt').replace(/π/g,'pi').replace(/<=|≤/g,'\\le ').replace(/>=|≥/g,'\\ge ').replace(/!=|≠/g,'\\ne ').replace(/°/g,'^{\\circ}').replace(/△/g,'\\triangle ').replace(/∠/g,'\\angle ').replace(/′/g,"'").replace(/[∩∪⊂⊆∈∉∅×÷±⊥≈∞→]/g,c=>SYM[c]+' ').replace(/∥/g,'\\mathrel{/\\!/}');
     for(let k=0;k<3;k++)t=t.replace(/sqrt\(([^()]*)\)/g,'\\sqrt{$1}').replace(/\^\(([^()]*)\)/g,'^{$1}').replace(/_\(([^()]*)\)/g,'_{$1}').replace(/\(([^()]*)\)\/\(([^()]*)\)/g,'\\frac{$1}{$2}');
     t=t.replace(/sqrt(\d+|[a-z])/g,'\\sqrt{$1}').replace(/\^(-?\d+)/g,'^{$1}').replace(/_(\d+)/g,'_{$1}');
     const at='(?:\\\\sqrt\\{[^{}]*\\}|\\d+\\.?\\d*(?:\\\\sqrt\\{[^{}]*\\}|pi)?|pi|[A-Za-z])';
@@ -156,24 +157,26 @@ const Fig = (() => {
     const rect=(l,c,g=0)=>[c[0]-l.w/2-g,c[1]-l.ht/2-g,c[0]+l.w/2+g,c[1]+l.ht/2+g];
     const ov=(a,b)=>{const x=Math.min(a[2],b[2])-Math.max(a[0],b[0]),y=Math.min(a[3],b[3])-Math.max(a[1],b[1]);return x>0&&y>0?x*y:0;};
     const near=(a,b,g)=>ov([a[0]-g,a[1]-g,a[2]+g,a[3]+g],b)>0;
-    F.L.forEach(l=>{const m=measure(l.tex);l.w=m.w*fs;l.ht=(m.h+m.d)*fs;});
+    F.L.forEach(l=>{const m=measure(l.tex);l.w=m.w*fs;l.h0=(m.h+m.d)*fs;l.ht=l.h0+(/\\[dt]?frac/.test(l.tex)?.45*fs:0);/* 考卷的數學字型 STIX Two 分數比畫面高約 .45 字，先留空間；h0 是畫面上的高 */});
     const pins=S.pos||{};
     const put=(l,c)=>{const a=cm(F,l.at0);l.c0=c;l.off=[c[0]-a[0],c[1]-a[1]];rects.push(rect(l,c));};
     // 拖過的先放，其他標籤會讓開
     F.L.filter(l=>pins[l.id]).forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0);l.pinned=1;put(l,[a[0]+pins[l.id][0],a[1]+pins[l.id][1]]);});
     // 數字：一定要的先放，擠不下的省略
     const nums=F.L.filter(l=>l.fix).sort((a,b)=>(b.keep||0)-(a.keep||0)); let dropped=0;
-    nums.forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-l.w/2,a[1]]:[a[0],a[1]-.19-l.ht/2];
+    const place=(l,last)=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-l.w/2,a[1]]:[a[0],a[1]-.19-l.ht/2];
       // 被曲線或虛線壓到時，換到旁邊或軸的另一側
       const over=q=>{const R=rect(l,q,.05);let v=0;for(const s of segs)for(let i=1;i<s.p.length;i++)v+=hits(R,s.p[i-1],s.p[i]);return v;};
       if(over(c)>.02){ const b=l.num==='y',g=.09,X=l.w/2+g,Y=l.ht/2+g, C=b?[[-.17-l.w/2,Y],[-.17-l.w/2,-Y],[.17+l.w/2,0],[.17+l.w/2,Y],[.17+l.w/2,-Y]]:[[-X,-Y-.06],[X,-Y-.06],[0,Y+.1],[-X,Y+.04],[X,Y+.04]];
         let bv=over(c)-.02,bc=null; C.forEach((o,k)=>{const q=[a[0]+o[0],a[1]+o[1]],R=rect(l,q);if(rects.some(z=>near(R,z,.05))||dots.some(z=>ov(R,z)))return;const v=over(q)+k*.01;if(v<bv){bv=v;bc=q;}}); if(bc){c=bc;l.moved=1;} }
-      if(rects.some(r=>near(rect(l,c),r,.05))){ if(!l.keep){l.skip=1;dropped++;return;} } put(l,c); });
+      // 留足空間後放不下，就用畫面上的高度再找一次
+      if(!last&&l.ht>l.h0&&(over(c)>.02||rects.some(r=>near(rect(l,c),r,.05)))){l.ht=l.h0;l.moved=0;return place(l,1);}
+      if(rects.some(r=>near(rect(l,c),r,.05))){ if(!l.keep){l.skip=1;dropped++;return;} } put(l,c); }; nums.forEach(l=>place(l));
     F.dropped=dropped;
     const rest=F.L.filter(l=>!l.fix&&!pins[l.id]).sort((a,b)=>(b.first||0)-(a.first||0)||(a.late||0)-(b.late||0));
     rest.forEach(l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
       const dl=l.dirs?all.map(d=>DIR[d]):(l.inside?[0,.3,-.3]:[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]).map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);
-      l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0,.15]:[0,.12,.3,.55,.8])dl.forEach((d,di)=>{
+      l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0,.15]:[0,.12,.3,.55,.8,1.1])dl.forEach((d,di)=>{
         // 標籤的邊緣（不是中心）離點固定距離
         const u=l.dirs?d:d, n=Math.hypot(...u)||1, ux=u[0]/n, uy=u[1]/n, g=l.gap+r;
         const c=l.dirs?[a[0]+d[0]*(l.w/2+(d[1]?g*.6:g)),a[1]+d[1]*(l.ht/2+(d[0]?g*.6:g))]
@@ -238,6 +241,6 @@ const Fig = (() => {
     F.L.filter(l=>!l.num||F.cmOnly||l.pinned||l.moved).forEach(l=>o.push('  '+nd(l)));
     o.push('\\end{tikzpicture}'); return o.join('\n');
   }
-  return {KIND,at2,ev,isC,is,N,pgf,hasFracPow,resetPeak:()=>{peak=0;},peak:()=>peak,frac,niceTex,rule,POS,mult,hatch,HD,texCol,at:ev,hex,mix,parse,value,simp,tex,plain,nice,textTex,build,layout,tikz,cm,COL,WD,DS,TIP,tipSize,PT};
+  return {KIND,at2,ev,isC,is,N,pgf,hasFracPow,resetPeak:()=>{peak=0;},peak:()=>peak,frac,niceTex,rule,POS,mult,hatch,HD,texCol,at:ev,hex,mix,parse,value,simp,tex,plain,nice,textTex,SYM,build,layout,tikz,cm,COL,WD,DS,TIP,tipSize,PT};
 })();
 if(typeof module!=='undefined'){module.exports=Fig;globalThis.Fig=Fig;}
