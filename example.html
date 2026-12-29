@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>接法範例</title>
+<style>body{font:16px/1.6 sans-serif;margin:20px}button{min-height:44px;padding:0 16px;font-size:16px}iframe{display:block;width:100%;height:80vh;border:1px solid #999;margin:12px 0}pre{overflow:auto;background:#f3f3f3;padding:12px}</style></head><body>
+<h1>接法範例</h1><p>模擬工作台打開畫圖工具。放進來之後，可以再按「再改這張圖」。</p>
+<button id="new">畫新圖</button> <button id="again" disabled>再改這張圖</button><div id="box"></div><pre id="out"></pre>
+<script>
+let saved=null, frame=null, start=null;
+const url=new URL('test/', location.href), $=i=>document.getElementById(i);
+function openTool(data){ if(frame)frame.remove(); start=data; frame=document.createElement('iframe'); frame.title='數學圖形工具'; frame.src=url.href; $('box').append(frame); }
+addEventListener('message',e=>{
+  if(!frame||e.source!==frame.contentWindow||e.origin!==url.origin)return; // 只收這個工具送來的
+  if(e.data.type==='math-figure:ready')frame.contentWindow.postMessage({type:'math-figure:open',label:'放進考卷',data:start},url.origin);
+  if(e.data.type==='math-figure:save'){saved=e.data;$('out').textContent=saved.tikz;$('again').disabled=false;frame.remove();frame=null;}
+  if(e.data.type==='math-figure:cancel'){frame.remove();frame=null;}
+});
+$('new').onclick=()=>openTool(); $('again').onclick=()=>openTool(saved.data);
+</script></body></html>

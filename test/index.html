@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>數學圖形工具</title>
+<meta name="claude:search" content="給數學老師畫圖的工具：選圖形、填條件就畫好數線、函數、平面圖形、圓錐曲線、立體圖形、統計圖、樹狀圖與文氏圖。可以拖標籤、改顏色線條、調坐標軸、轉立體視角、復原，也能看對應的 TikZ。深藍選單、白色圖紙的操作介面，類似簡化版的 GeoGebra。">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1730);--ink:light-dark(#151b33,#eef1ff);--dim:light-dark(#565e7a,#a9b2d3);
+--line:light-dark(#d5d9e8,#323d66);--field:light-dark(#ffffff,#18224a);--soft:light-dark(#eceffc,#1c2752);--main:light-dark(#2340b8,#8ea5ff);--onmain:light-dark(#fff,#0f1730);
+--band:light-dark(#1c2f8f,#0a1026);--hot:light-dark(#c22d1c,#ff8d7d);--desk:light-dark(#dfe4f8,#1a2448)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ff9d3b;outline-offset:2px}
+header{background:var(--band);color:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 20px}
+h1{font-size:24px;line-height:1.1;margin:0;font-weight:700}
+header p{margin:0;font-size:14px;color:#cdd6ff;flex:1 1 200px}
+header .b{display:flex;gap:8px;flex-wrap:wrap}
+header button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #8090dc;background:none;color:#fff}
+header button[hidden]{display:none}header button:disabled{opacity:.4;cursor:default}
+header button[aria-pressed=true]{background:#fff;color:#1c2f8f}
+#app{display:grid;grid-template-columns:232px minmax(0,1fr) 372px;align-items:stretch;min-height:calc(100vh - 66px)}
+nav{background:var(--soft);padding:14px 12px 24px}
+nav h2{font-size:15px;margin:14px 6px 4px;font-weight:700}nav h2:first-child{margin-top:0}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:6px 10px;min-height:36px;font-size:15px}
+nav button:hover:not([aria-current=true]){background:var(--field)}
+nav button[aria-current=true]{background:var(--main);color:var(--onmain);font-weight:500}
+nav .g{display:grid;grid-template-columns:1fr 1fr;gap:0 2px}nav .g button:only-child,nav .g button:last-child{grid-column:1/-1}
+nav .g button:last-child:nth-child(even){grid-column:auto}
+.fv>div{display:flex}.fv .dl{width:36px;flex:none;text-align:center;padding:0;color:var(--dim)}#ff{display:flex;gap:6px;margin:4px 6px}#ff .p,nav .note .p{width:auto;display:inline-block;border:1px solid var(--main);font-size:15px;padding:0 10px}nav .note{margin:4px 10px}
+header button.go{background:#ffd34d;color:#1c2333;border-color:#ffd34d;font-weight:700}
+.f.s3{width:46px;text-align:center;padding:0 2px}.ta{width:100%;min-height:0;padding:8px 10px;line-height:1.5;resize:vertical;margin-bottom:8px;display:block}.p.x2{padding:0;width:42px;border-color:var(--line);color:var(--dim)}
+#echo{font-size:18px;color:var(--ink)}#panel i{font-family:"KaTeX_Math",serif}#info .val{color:var(--ink)}
+nav summary{display:none}
+main{padding:14px 18px 20px;background:var(--desk);display:flex;flex-direction:column;gap:10px}
+#sel{min-height:56px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--field);border-radius:10px;padding:6px 12px;font-size:15px}
+#sel b{font-weight:700}#sel .hint{color:var(--dim)}
+#sel input{width:170px;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
+#sel button.t,#sel select{min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--field);box-shadow:0 0 0 1px var(--line);padding:0}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--main)}
+#stage{position:relative;flex:none;height:min(66vh,620px);min-height:380px;background:#fff;border-radius:4px;box-shadow:0 2px 0 #0002,0 10px 24px #0f173026;overflow:hidden;color:#000}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage.solid svg{cursor:grab;touch-action:none}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.2;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+.lb::before{content:"";position:absolute;inset:-6px -7px;border-radius:5px}
+.lb:hover::before{background:#2340b814}.lb.on::before{outline:2px solid #2340b8;background:#2340b80f}
+.lb.fix{cursor:default;pointer-events:none}
+.lb .katex,#ms .katex{font-size:1em}.lb .katex .cjk_fallback,#ms .cjk_fallback{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
+[data-id]{cursor:pointer}[data-h]{cursor:grab;touch-action:none}
+#ms{position:absolute;left:-9999px;top:0;font-size:100px;line-height:1.2;white-space:nowrap;visibility:hidden}
+#info{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--dim)}
+#info span:first-child{color:var(--ink)}
+aside{padding:14px 18px 28px;border-left:1px solid var(--line)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:12px}
+.tabs button{border:0;background:none;padding:0 16px;min-height:44px;font-weight:500;margin-bottom:-2px;border-bottom:3px solid transparent;color:var(--dim)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--main)}
+fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:700;padding:0;margin-bottom:6px}
+.r{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}
+.r>label.k,.r>span.k{flex:0 0 76px;font-size:15px}
+.f{min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 10px;font-size:16px;width:72px}
+.f.w{flex:1;width:auto}.f.s{width:58px;text-align:center;padding:0 4px}
+.f[aria-invalid=true]{border:2px solid var(--hot)}
+select.f{width:auto;flex:1}
+.eq{font:italic 19px/1 "KaTeX_Main","Times New Roman",serif}
+.seg{display:flex;flex:1;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--field);min-height:42px;padding:0 6px;font-size:15px;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--main);color:var(--onmain)}
+.seg svg{width:44px;height:14px;display:inline-block;vertical-align:middle;overflow:visible}
+.c{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-right:14px;font-size:15px;cursor:pointer}
+.c input{width:20px;height:20px;accent-color:var(--main);margin:0}
+.p{min-height:42px;border:1px solid var(--main);color:var(--main);background:none;border-radius:8px;padding:0 14px;font-size:15px}
+input[type=range]{flex:1;accent-color:var(--main);height:36px}
+.note{font-size:14px;color:var(--dim);margin:0 0 8px}.err{font-size:14px;color:var(--hot);margin:0 0 8px}.err:empty{display:none}
+#tex{padding:2px 14px;border-radius:10px;background:var(--field);margin-top:auto}#tex pre{max-height:40vh}
+#tex .c{font-weight:500;min-height:44px}
+#tex pre{margin:8px 0 0;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+#code[hidden]{display:none}
+@media(max-width:1120px){#app{grid-template-columns:minmax(0,1fr) 340px}nav{grid-column:1/-1;padding:4px 14px}
+nav summary{display:list-item;min-height:44px;padding:9px 4px;font-weight:500;cursor:pointer}
+nav .cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;padding-bottom:12px}nav h2,nav h2:first-child{margin-top:8px}}
+@media(max-width:760px){#app{grid-template-columns:minmax(0,1fr)}aside{border-left:0}main{padding:10px 12px}#stage{height:52vh;min-height:320px}header{padding:10px 14px}aside,#tex{padding-inline:16px}.f.s{width:52px}nav button{min-height:44px}}
+@media(min-width:1121px){nav details>summary{display:none}
+body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}nav,main,aside{overflow-y:auto;overscroll-behavior:contain}#stage{height:auto;flex:1 0 380px;max-height:none}}
+@media(min-width:761px) and (max-width:1120px){#app{background:var(--desk)}nav,aside{background-color:var(--bg)}main{align-self:start;position:sticky;top:0}}
+
+@media(min-width:1121px){main{align-self:stretch}}
+#pop{position:absolute;z-index:9;width:312px;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:0 14px 12px;box-shadow:0 14px 40px #0f173059;font-size:15px}
+#pop[hidden]{display:none}#pop .ph{display:flex;align-items:center;justify-content:space-between;cursor:move;margin:0 -14px 6px;padding:4px 6px 4px 14px;touch-action:none;user-select:none}
+#pop .x{width:40px;height:40px;border:0;background:none;border-radius:8px}#pop .tx{width:100%;margin-bottom:10px}
+.pal{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.pal button{aspect-ratio:1;border:0;border-radius:6px;padding:0;box-shadow:inset 0 0 0 1px #0002}.pal button:hover{transform:scale(1.12)}.pal button[aria-pressed=true]{outline:3px solid var(--main);outline-offset:2px}
+.oc{display:flex;width:max-content;align-items:center;gap:8px;min-height:40px;margin:4px 0;cursor:pointer}.oc input{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}
+#pop .r{margin-bottom:6px;flex-wrap:nowrap}#pop .r>.k{flex-basis:64px;font-size:14px}#pop .seg button{min-height:38px;font-size:14px;padding:0 3px}#pop .seg svg{width:32px}#pop .p{min-height:38px;margin:2px 0 6px}
+#pop .pf{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}#pop .t{min-height:38px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px;font-size:14px}
+@media(hover:hover){polyline[data-id]:hover,polygon[data-id]:hover{stroke:#2340b82b}.ar:hover{fill:#2340b814}circle[data-id]:hover{fill:#2340b82b}}
+@media(max-width:600px){#pop{position:fixed;left:0;right:0;bottom:0;width:auto;border-radius:16px 16px 0 0;max-height:56vh;overflow:auto}.pal button{aspect-ratio:1.7}}
+</style></head><body>
+<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.0.0</span></p>
+<div class="b"><button id="undo">上一步</button><button id="redo">下一步</button><button id="stu" aria-pressed="false">看學生版</button><button id="bw" aria-pressed="false">看黑白印刷</button><button id="reset">回到範例</button><button id="cancel" hidden>取消</button><button id="done" class="go" hidden>放進去</button></div></header>
+<div id="app">
+<nav aria-label="選圖形"><details id="cat" open><summary>選圖形</summary><div class="cats" id="cats"></div></details></nav>
+<main><div id="sel" aria-live="polite"></div><div id="stage"><svg id="svg" role="img" aria-label="圖形"></svg><div id="lbs"></div></div><div id="info"></div><section id="tex"><label class="c"><input type="checkbox" id="texon">顯示這張圖的 TikZ，可複製貼進圖庫</label>
+<div id="code" hidden><button class="p" id="copy">複製</button> <span id="copied" class="note"></span><p class="note" style="margin:8px 0 0">放進自己的 LaTeX 檔時，需要 tikz 套件和 arrows.meta 函式庫；標籤有中文時要用 xeCJK，分段函數要 amsmath，向量用 \vv。</p><pre id="pre"></pre></div></section></main>
+<aside id="panel" aria-label="條件"></aside>
+</div>
+
+<div id="pop" role="dialog" aria-label="這個東西的選項" hidden></div>
+<div id="ms" aria-hidden="true"></div>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="figure.js?v=1.0.0"></script>
+<script src="kinds.js?v=1.0.0"></script>
+<script src="panels.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
+</body></html>
