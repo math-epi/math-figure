@@ -161,7 +161,7 @@ const Fig = (() => {
   function hits(r,a,b){ let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1]; for(const [p,q] of [[-dx,a[0]-r[0]],[dx,r[2]-a[0]],[-dy,a[1]-r[1]],[dy,r[3]-a[1]]]){ if(p===0){if(q<0)return 0;}else{const u=q/p;if(p<0){if(u>t1)return 0;if(u>t0)t0=u;}else{if(u<t0)return 0;if(u<t1)t1=u;}} } return Math.hypot(dx,dy)*(t1-t0); }
   function layout(F,S,measure,K={}) { // K：線條、箭頭放大的倍率，標籤要跟著離遠一點
     const ln=K.line||1, mk=K.mark||1, dr=.03+.07*mk, far=(ln-1)*.4*PT;
-    const fs=S.fs*PT; const rects=[]; const segs=F.P.filter(p=>!p.light&&!p.dot&&!p.area&&!p.ghost).map(p=>({w:p.id==='axis'?(p.tick?1:2):p.id==='drop'||p.id==='proj'?1.5:4,p:p.pts.map(q=>cm(F,q))}));
+    const fs=S.fs*PT; const rects=[]; const segs=F.P.filter(p=>!p.light&&!p.dot&&!p.area&&!p.ghost).map(p=>({w:p.id==='axis'?(p.tick?1:2):p.id==='drop'||p.id==='proj'?1.5:4,p:(p.closed&&F.L.some(l=>l.own)?[...p.pts,p.pts[0]]:p.pts).map(q=>cm(F,q))}));
     const dots=F.P.filter(p=>p.dot&&!p.ghost).map(p=>{const c=cm(F,p.pts[0]);return [c[0]-dr,c[1]-dr,c[0]+dr,c[1]+dr];});
     if(mk>1)F.P.forEach(p=>{if(!p.tip||p.tip==='none')return;const q=p.pts.map(m=>cm(F,m)),n=q.length-1,z=tipSize(p.s.w),t=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,k=z.L*PT*mk/2,c=[b[0]-(b[0]-a[0])/L*k,b[1]-(b[1]-a[1])/L*k],g=z.W*PT*mk/2;dots.push([c[0]-g,c[1]-g,c[0]+g,c[1]+g]);};if(p.tipE===undefined||p.tipE)t(q[n-1],q[n]);if(p.tipS===undefined?p.both:p.tipS)t(q[1],q[0]);});
     const rect=(l,c,g=0)=>[c[0]-l.w/2-g,c[1]-l.ht/2-g,c[0]+l.w/2+g,c[1]+l.ht/2+g];
@@ -204,8 +204,8 @@ const Fig = (() => {
           :(()=>{const k=Math.min(Math.abs(ux)>1e-6?(l.w/2)/Math.abs(ux):1e9,Math.abs(uy)>1e-6?(l.ht/2)/Math.abs(uy):1e9);return [a[0]+ux*(k+g),a[1]+uy*(k+g)];})();
         let cost=di*.06+ai*.25+r*1.6+(di>=own?.6:0); const R=rect(l,c,.05);
         for(const q of rects){const o=ov(R,q);if(o)cost+=30+o*40;} for(const q of dots)if(ov(R,q))cost+=12;
-        for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2)*2*(l.own?.45:1);}
-        if(l.own){cost+=r*3;const d0=dR(R,a);for(const [z,b] of mine)if(z!==l&&Math.hypot(b[0]-a[0],b[1]-a[1])>1e-6&&dR(R,b)<d0+.1)cost+=9;}
+        for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2)*2;}
+        if(l.own){cost+=r*1;const d0=dR(R,a);for(const [z,b] of mine)if(z!==l&&Math.hypot(b[0]-a[0],b[1]-a[1])>1e-6&&dR(R,b)<d0+.1)cost+=9;}
         if(gb&&l.at.length>2)cost+=8*Math.max(0,(Math.max(0,gb[0]-R[0])+Math.max(0,R[2]-gb[2]))/(gb[2]-gb[0])-.12);
         if(cost<bc-1e-9){bc=cost;best=[p,c];} });});
       if(gb&&l.at.length>2&&bc>2.2&&!l.stay&&!l.inside&&!l.box&&!l.first&&l.w>2.5*fs){ const a=cm(F,l.at[0]),lo=gb[0]+l.w/2,hi=gb[2]-l.w/2,X=lo>hi?[(gb[0]+gb[2])/2]:Array.from({length:13},(q,i)=>lo+(hi-lo)*i/12);
@@ -216,7 +216,7 @@ const Fig = (() => {
       if(l.box){const [p,q]=l.box.map(m=>cm(F,m)),x=l.w>q[0]-p[0]?(p[0]+q[0])/2:Math.max(p[0]+l.w/2,Math.min(q[0]-l.w/2,c[0])); if(Math.abs(x-c[0])>1e-6){const hit=y=>{const R=rect(l,[x,y],.05);return segs.some(s=>s.p.some((v,i)=>i&&hits(R,s.p[i-1],v)));};let y=c[1];while(hit(y)&&y+l.ht/2+.05<q[1])y+=.03;c=[x,y];}}
       put(l,c); l.rc=rects[rects.length-1]; }; rest.forEach(seat);
     // 都放好後，每個再重找一次更好的位置
-    if(mine.length)for(let k=0;k<3;k++)rest.forEach(l=>{rects.splice(rects.indexOf(l.rc),1);seat(l);});
+    if(mine.length)for(let k=0;k<3;k++){const O=rest.filter(l=>l.own),Q=rest.filter(l=>!l.own),out=l=>rects.splice(rects.indexOf(l.rc),1);Q.filter(l=>l.late).forEach(out);O.forEach(l=>{out(l);seat(l);});Q.forEach(l=>{if(!l.late)out(l);seat(l);});}
     F.L=F.L.filter(l=>!l.skip);
     // 還是離得遠的，畫一條細線連到自己的點
     F.P=F.P.filter(p=>p.id!=='lead'); if(!((S.st||{}).lead||{}).hide)for(const [l,a] of mine){if(l.pinned||!l.c0)continue;const R=rect(l,l.c0),d=dR(R,a);if(d<.5)continue;const e=[Math.max(R[0]+.1,Math.min(R[2]-.1,a[0])),Math.max(R[1],Math.min(R[3],a[1]))],v=[e[0]-a[0],e[1]-a[1]],n=Math.hypot(...v),p=k=>({...l.at[0],ox:(l.at[0].ox||0)+v[0]/n*k,oy:(l.at[0].oy||0)+v[1]/n*k});F.P.push({id:'lead',pts:[p(.09),p(n-.05)],s:{c:'y',w:1,d:'s',...((S.st||{}).lead||{})}});}

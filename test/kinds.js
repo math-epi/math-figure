@@ -396,7 +396,7 @@ KIND.space=(h,S)=>{ const {rd,add,dot,pt,lab,st,errs}=h, V={}, L0=rd('L',S.L,POS
     const mids=g.pts.map((p,i)=>w3(p,g.pts[(i+1)%g.pts.length],.5)), ec=st('qe'+id,{c}).c;
     if(g.cp)lab('qm'+id,{tex:g.tex,at:[q(g.far),...mids.map(q)],dirs:['n','ne','nw','e','w','s','se','sw'],gap:.1,late:1,c:'k'});
     else { if(g.q.l)lab('qm'+id,{tex:g.tex,at:mids.concat(g.pts).map(q),dirs:['ne','e','nw','w','se','sw','n','s'],gap:.12,late:1,c:ec});
-      if(g.q.v)g.cut.forEach((t,k)=>{if(t===null)return;const p=[0,0,0];p[k]=t;dot('qk'+id+XY[k],q(p),false,{w:2});lab('qk'+id+XY[k],{own:1,first:1,tex:'('+p.map(v=>niceTex(v)).join(',')+')',at:[q(p)],dirs:k===2?['e','w','ne','nw']:['s','se','sw','e','w','n']});}); } });
+      if(g.q.v)g.cut.forEach((t,k)=>{if(t===null)return;const p=[0,0,0];p[k]=t;/* 兩個平面通過同一點時只標一次 */if(PL.some(z=>!z.cp&&z.q.v&&+z.i<+id&&z.cut[k]!==null&&Math.abs(z.cut[k]-t)<1e-9))return;dot('qk'+id+XY[k],q(p),false,{w:2});lab('qk'+id+XY[k],{own:1,first:1,tex:'('+p.map(v=>niceTex(v)).join(',')+')',at:[q(p)],dirs:k===2?['e','w','ne','nw']:['s','se','sw','e','w','n']});}); } });
   if(S.plx)PL.filter(g=>!g.cp).forEach((g,i,A)=>A.slice(i+1).forEach(k=>{ const c=cross2(g,k); if(c&&c.length)line('qx'+g.i+k.i,c[0],c[1],{c:'r',w:3},{},[g,k]); }));
   lab('O',{...PL.length?{own:1,first:1}:{},tex:'O',at:[q(Z)],dirs:['nw','w','sw','n','s']}); const R=L*unit+.5; return {...W,box:[-R,-R,R,R],names:{},used:[]}; };
 
