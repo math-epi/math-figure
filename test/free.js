@@ -217,6 +217,10 @@ const nextN=(s,want)=>{if(!s.names)return '';const u=new Set(s.pts.map(p=>p.n));
 const nextO=(s,L)=>{if(!s.names)return '';const u=new Set(s.obj.map(o=>o.n));return [...L].find(c=>!u.has(c))||'';};
 function mkPt(s,d,o={}){ if(d.pid)return d.pid; const e=(s._new||[]).find(x=>dist(x.p,[d.x,d.y])<1e-6);if(e)return e.id; const id=nid(s,'p'); const p={id,n:o.n!==undefined?o.n:nextN(s,o.want),x:String(+d.x.toFixed(4)),y:String(+d.y.toFixed(4)),d:o.d||'none'}; if(d.by)p.by=d.by; if(o.auto!==0)p.auto=1; if(o.tx)p.tx=1; s.pts.push(p);(s._new=s._new||[]).push({id,p:[d.x,d.y]});return id; }
 function commit(D,x){ const t=tool; let pickId=null,warn=''; api.mut(s=>{ s._new=[]; const P=(d,o)=>mkPt(s,d,o), put=o=>{const q={id:nid(s,'o'),...o};s.obj.push(q);return q.id;}, seg=(a,b,o={})=>put({t:'seg',a,b,k:'seg',ex:'1',ar:0,hp:'s',n:'',...o}), nm=i=>(s.pts.find(q=>q.id===i)||{}).n||'', dt=i=>(s.pts.find(q=>q.id===i)||{}).d||'none';
+    // 垂線和對稱點：同一點已經有垂足、對稱點、線段或記號時沿用，不再多畫一份
+    const P1=(d,o={})=>{const b=d.by,e=s.pts.find(q=>q.by&&['t','p','o','c'].every(k=>q.by[k]===b[k]));if(!e)return P(d,o);if(!e.n)e.n=o.n!==undefined?o.n:nextN(s,o.want);if(e.d==='none'&&o.d)e.d=o.d;return e.id;},
+      S1=(a,b)=>{const e=s.obj.find(q=>q.t==='seg'&&q.k==='seg'&&(q.a===a&&q.b===b||q.a===b&&q.b===a));return e?e.id:seg(a,b);}, sg=(z,a)=>s.obj.find(q=>q.id===z).a===a?-1:1,
+      sq1=(p,f,z,g)=>s.obj.some(q=>q.t==='ang'&&q.sq&&q.o===f&&[q.a,q.b].some(r=>r&&r.g===z))||put({t:'ang',sq:1,o:f,a:{g:z,s:sg(z,p)},b:{g,s:1}}), tk1=(g,a,b)=>s.obj.some(q=>q.t==='tick'&&q.g===g)||put({t:'tick',g,a,b,m:2});
     if(t==='pt'){ if(D[0].pid){const q=s.pts.find(q=>q.id===D[0].pid);if(q.d==='none')q.d='dot';if(!q.n)q.n=nextN(s);q.auto=0;}else P(D[0],{d:'dot',auto:0}); }
     else if(t==='seg'||t==='vec')seg(P(D[0]),P(D[1]),{ar:t==='vec'?1:0});
     else if(t==='line')seg(P(D[0],{n:''}),P(D[1],{n:''}),{k:'line',n:nextO(s,'LMN')});
@@ -233,12 +237,12 @@ function commit(D,x){ const t=tool; let pickId=null,warn=''; api.mut(s=>{ s._new
     else if(t==='plane'){const x0=Math.min(D[0].x,D[1].x),x1=Math.max(D[0].x,D[1].x),y0=Math.min(D[0].y,D[1].y),y1=Math.max(D[0].y,D[1].y),k=Math.min((y1-y0)*.6,(x1-x0)*.35),o={n:''};const a=P({x:x0,y:y0},o),b=P({x:x1-k,y:y0},o),d=P({x:x0+k,y:y1},o),c=P({x:x1,y:y1,by:{t:'add',a,b,c:d}},o);put({t:'poly',p:[a,b,c,d],pl:1,n:nextO(s,'EFG')});}
     else if(t==='poly')put({t:'poly',p:D.map(d=>P(d))});
     else if(t==='spl')put({t:'spl',p:D.map(d=>P(d,{n:d.pid?undefined:''})),cl:x?1:0});
-    else if(t==='perp'){const p=P(D[0],{d:'dot'}); if(x.g){const f=P({x:1e6,y:1e6,by:{t:'foot',p,o:x.g}},{want:'H'}),z=seg(p,f);put({t:'ang',sq:1,o:f,a:{g:z,s:-1},b:{g:x.g,s:1}});}else{const f=P({x:1e6,y:1e6,by:{t:'pj',p,o:x.pl,u:.45}},{d:'dot',n:nm(p)&&nm(p)+"'"});seg(p,f);}}
+    else if(t==='perp'){const p=P(D[0],{d:'dot'}); if(x.g){const f=P1({x:1e6,y:1e6,by:{t:'foot',p,o:x.g}},{want:'H'});sq1(p,f,S1(p,f),x.g);}else{const f=P1({x:1e6,y:1e6,by:{t:'pj',p,o:x.pl,u:.45}},{d:'dot',n:nm(p)&&nm(p)+"'"});S1(p,f);}}
     else if(t==='par'){const p=P(D[0],{d:'dot'}),q=P({x:1e6,y:1e6,by:{t:'vec',p,o:x.g,s:1}},{n:''});seg(p,q,{k:'line'});}
     else if(t==='sym'){const p=P(D[0],{d:'dot'}),n=nm(p),far=(i,k)=>({x:1e6+k,y:1e6,by:i}),d=dt(p);
-      if(x.g){const f=P(far({t:'foot',p,o:x.g},0),{n:''}),q=P(far({t:'ref',p,o:x.g},1),{n:n&&n+"'",d}),z=seg(p,f),y=seg(f,q);put({t:'ang',sq:1,o:f,a:{g:z,s:-1},b:{g:x.g,s:1}});put({t:'tick',g:z,a:p,b:f,m:2});put({t:'tick',g:y,a:f,b:q,m:2});}
-      else if(x.pl){const f=P(far({t:'pj',p,o:x.pl,u:.45},0),{n:n&&n+"'",d:'dot'}),q=P(far({t:'sym',p,c:f},1),{n:n&&n+"''",d});seg(p,f);seg(f,q);}
-      else {const q=P(far({t:'sym',p,c:x.pid},0),{n:n&&n+"'",d});seg(p,x.pid);seg(x.pid,q);}}
+      if(x.g){const f=P1(far({t:'foot',p,o:x.g},0),{n:''}),q=P1(far({t:'ref',p,o:x.g},1),{n:n&&n+"'",d}),z=S1(p,f),y=S1(f,q);sq1(p,f,z,x.g);tk1(z,p,f);tk1(y,f,q);}
+      else if(x.pl){const f=P1(far({t:'pj',p,o:x.pl,u:.45},0),{n:n&&n+"'",d:'dot'}),q=P1(far({t:'sym',p,c:f},1),{n:n&&n+"''",d});S1(p,f);S1(f,q);}
+      else {const q=P1(far({t:'sym',p,c:x.pid},0),{n:n&&n+"'",d});S1(p,x.pid);S1(x.pid,q);}}
     else if(t==='mid')P({x:1e6,y:1e6,by:{t:'mid',a:x.a,b:x.b}},{d:'dot',auto:0,want:'M'});
     else if(t==='right'||t==='ang'){const o=x.pid||P({x:x.v[0],y:x.v[1],by:x.by},{n:''}),same=s.obj.find(q=>q.t==='ang'&&q.o===o&&[[q.a,q.b],[q.b,q.a]].some(z=>z[0].g===x.a.g&&z[0].s===x.a.s&&z[1].g===x.b.g&&z[1].s===x.b.s));if(same){if(!!same.sq===(t==='right'))drop(s,same.id);else same.sq=t==='right'?1:0;}else put({t:'ang',sq:t==='right'?1:0,o,a:x.a,b:x.b,m:1,s:'',dg:false});}
     else if(t==='tick'||t==='chev'||t==='len'){const e=s.obj.find(q=>q.t===t&&(q.a===x.a&&q.b===x.b||q.a===x.b&&q.b===x.a));if(!e)put({t,g:x.g,a:x.a,b:x.b,m:1,s:'',...(t==='len'?{k:'n',of:.4}:{})});else if(t==='len'||e.m>=3)drop(s,e.id);else e.m++;}

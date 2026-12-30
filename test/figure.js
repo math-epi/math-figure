@@ -221,7 +221,7 @@ const Fig = (() => {
     F.P.forEach(p=>{ if(!padded&&!p.area&&!p.light)pads(); if(p.ghost)return;
       if(p.area){ const thin=l=>{const k=l.length>40?Math.max(1,Math.floor(l.length/120)):1;return l.filter((q,i)=>i%k===0||i===l.length-1);};
         const path=p.loops.map(l=>thin(l).map(co).join(' -- ')+' -- cycle').join(' '), c=p.s.c, eo=p.loops.length>1;
-        const lightC=bw?'black!14':COL[c]?(c==='k'?'black!14':COL[c][2]+'!22'):texCol(mix(c,'#ffffff',.78));
+        const lightC=bw?'black!14':COL[c]?(c==='k'?'black!14':(c==='y'?'black!50!white!22':COL[c][2]+'!22')):texCol(mix(c,'#ffffff',.78));
         if(p.s.f==='l'){o.push('  \\fill['+(eo?'even odd rule, ':'')+cset(lightC)+'] '+path+';');return;}
         const H=hatch(F,p); o.push('  \\begin{scope}'+(eo?'[even odd rule]':''),'    \\clip '+path+';');
         for(const g of H)o.push('    \\foreach \\i in {'+g.k0+',...,'+g.k1+'} \\draw['+(col(c)==='black'?'':cset(col(c))+', ')+'very thin] ({'+n(g.x0)+'cm},{('+n(g.y0)+'+\\i*'+HD+')*1cm}) -- ({'+n(g.x1)+'cm},{('+n(g.y1)+'+\\i*'+HD+')*1cm});');
