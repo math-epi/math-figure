@@ -2,7 +2,7 @@
 // 使用手冊。GUIDE_ON 改成 true，上方才會出現「使用教學」；要等手冊的網頁打得開
 const GUIDE='https://math-epi.github.io/math-figure/manual.html', GUIDE_ON=false;
 const $=i=>document.getElementById(i), clone=o=>JSON.parse(JSON.stringify(o)), {T,DEFS,CAT,VAR,TITLE,key,PANEL,axisPanel,hasAx,row,seg,chk,esc,setExpr,FGROUP}=FigUI;
-const KEY='math-figure-demo-1', FAV='math-figure-fav-1', TURN=['solid','poly','space','round','globe'];
+const KEY='math-figure-demo-1', FAV='math-figure-fav-1', TURN=['solid','poly','space','round','globe','pl3','cubes'];
 const DEF=()=>{const d={kind:'func',bw:false,student:false,...DEFS()};setExpr(d.func);return d;};
 let doc=DEF();
 /* ---------- 上一步 ---------- */

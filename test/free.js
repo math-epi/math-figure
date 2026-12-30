@@ -47,6 +47,11 @@ const degF=v=>{const r=Math.round(v);return Math.abs(v-r)<.02?r+'^{\\circ}':'\\a
 const foot=(p,g)=>{const v=sub(g.b,g.a);return add2(g.a,v,dot2(sub(p,g.a),v)/dot2(v,v));};
 const along=(g,u)=>g.k==='L'?add2(g.a,sub(g.b,g.a),u):g.k==='C'?[g.c[0]+g.r*Math.cos(u*D),g.c[1]+g.r*Math.sin(u*D)]:(()=>{const n=g.q.length-1,i=Math.max(0,Math.min(n-1,Math.floor(u)));return add2(g.q[i],sub(g.q[i+1],g.q[i]),Math.max(0,Math.min(1,u-i)));})();
 const smooth=(q,cl)=>{const n=q.length,g=i=>cl?q[(i+n)%n]:i<0?add2(q[0],sub(q[0],q[1])):i>=n?add2(q[n-1],sub(q[n-1],q[n-2])):q[i],r=[],m=cl?n:n-1; for(let i=0;i<m;i++){const [a,b,c,d]=[g(i-1),g(i),g(i+1),g(i+2)];for(let j=0;j<16;j++){const t=j/16,f=k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t);r.push([f(0),f(1)]);}} r.push(cl?q[0]:q[n-1]);return r;};
+// 弧上記號的範圍：整段弧，或圓上兩點之間（逆時針）
+const arcOf=(R,o,g)=>{ if(!o.a)return g.s===undefined?null:[g.s,g.e]; const a=R.at(o.a),b=R.at(o.b); if(!a||!b)return null; const s=ang(sub(a,g.c));let e=ang(sub(b,g.c));while(e<=s+1e-6)e+=360;return [s,e]; };
+const arcPiece=p=>{ const s=S(),R=solve(s),T=tolU(16);let b=null;for(const k of R.keys){const g=R.geo(k);if(!g||g.k!=='C')continue;const n=near(g,p);if(n.d<T&&(!b||n.d<b.d))b={d:n.d,g,k,u:n.u};} if(!b)return null; const on=s.pts.filter(q=>!q.tx).map(q=>({q,v:R.at(q.id)})).filter(q=>q.v&&Math.abs(dist(q.v,b.g.c)-b.g.r)<1e-3).map(q=>({id:q.q.id,t:ang(sub(q.v,b.g.c))})).sort((x,y)=>x.t-y.t).filter((q,i,A)=>!i||q.t-A[i-1].t>.01);
+  if(on.length>1){const u=(b.u%360+360)%360;let i=on.findIndex(q=>q.t>u);if(i<0)i=0;const B=on[i],A=on[(i-1+on.length)%on.length];const r={t:'arc',g:b.k,a:A.id,b:B.id};const z=arcOf(R,r,b.g);if(b.g.s===undefined||[z[0]+.01,z[1]-.01].every(t=>{while(t<b.g.s-1e-6)t+=360;while(t>b.g.s+360)t-=360;return t<=b.g.e+1e-6;}))return {...r,d:b.d,z,G:b.g};}
+  return b.g.s===undefined?null:{g:b.k,d:b.d,z:[b.g.s,b.g.e],G:b.g}; };
 // 離 p 最近的位置：{u,p,d}
 function near(g,p){ if(g.k==='L'){const v=sub(g.b,g.a),u=Math.max(g.lo,Math.min(g.hi,dot2(sub(p,g.a),v)/dot2(v,v))),q=along(g,u);return {u,p:q,d:dist(p,q)};}
   if(g.k==='C'){let u=ang(sub(p,g.c));if(g.s!==undefined){while(u<g.s)u+=360;if(u>g.e)u=u-g.e<g.s+360-u?g.e:g.s;}const q=along(g,u);return {u,p:q,d:dist(p,q)};}
@@ -117,6 +122,7 @@ KIND.free=(h,S)=>{ const {add,dot,pt,lab,area,st}=h, u=S.u, R=solve(S,h.rd); let
       if(o.sq){const s=.24/u;add(id,[pt(add2(a.v,a.a,s)),pt(add2(add2(a.v,a.a,s),a.b,s)),pt(add2(a.v,a.b,s))],{w:1});}
       else { for(let k=0;k<(o.m||1);k++){const r=(big+k*.09)*(o.r||1)/u;h.arc(id,a.v,r,r,a.s,a.e,{w:1});}
         const t=o.dg?degF(a.w):textTex(o.s||''); if(t){const w=(a.s+a.e)/2*D,r=(big*(o.r||1)+((o.m||1)-1)*.09+.05)/u;lab(id+'l',{tex:t,inside:1,at:[1,1.4,2].map(k=>pt([a.v[0]+Math.cos(w)*r*k,a.v[1]+Math.sin(w)*r*k])),ang:w,gap:.05,c:st(id).c});} } }
+    else if(o.t==='tick'&&o.arc){ const g0=R.geo(o.g),r=g0&&g0.k==='C'&&arcOf(R,o,g0); if(!r){lost++;return;} const m=(r[0]+r[1])/2; for(let k=0;k<(o.m||1);k++){const t=m+(k-((o.m||1)-1)/2)*(.09/u/g0.r)/D,v=[Math.cos(t*D),Math.sin(t*D)];add(id,[pt(add2(g0.c,v,g0.r+.1/u)),pt(add2(g0.c,v,g0.r-.1/u))],{w:2},{gm:along(g0,m)});} }
     else if(o.t==='tick'||o.t==='chev'||o.t==='len'){ const a=R.at(o.a),b=R.at(o.b); if(!a||!b||dist(a,b)<1e-9){lost++;return;}
       if(o.t!=='len')(o.t==='tick'?ticks:chev)(h,g,id,a,b,o.m); else {let m=mid(a,b),v=uni(sub(b,a));let w=[-v[1],v[0]];const own=o.g&&R.ob[o.g.split('.')[0]],Q=own&&own.t==='poly'?own.p.map(R.at).filter(Boolean):[],ce=Q.length?Q.reduce((s,p)=>add2(s,p,1/Q.length),[0,0]):cen;if(dot2(w,sub(m,ce))<-1e-9)w=[-w[0],-w[1]];if(o.sd)w=[-w[0],-w[1]];const k=o.k||'n',off=(+o.of||.4)/u;if(k==='dim'){add(id,[pt(add2(a,w,off)),pt(add2(b,w,off))],{w:1},{tip:'stealth',tipE:true,tipS:true});m=add2(m,w,off);}else if(k==='cur'){const L=Array.from({length:25},(_,i)=>add2(add2(a,sub(b,a),i/24),w,off*4*(i/24)*(1-i/24)));add(id,L.map(q=>pt(q)),{w:1,d:'d'});m=add2(m,w,off);}lab(id+'l',{tex:unit(o.s||r2(dist(a,b))),at:k==='n'?[pt(m),pt(add2(a,sub(b,a),.4)),pt(add2(a,sub(b,a),.6))]:[pt(m)],ang:Math.atan2(w[1],w[0]),gap:.09});} }
     else if(o.t==='text'){ const p=R.at(o.a);if(p)lab(id,{tex:unit(o.s||'文字'),at:[pt(p)],dirs:['c'],stay:1,first:1}); }
@@ -154,7 +160,7 @@ const TOOL={
  mid:['中點',I(L('M3 17 25 5')+O(14,11,2.8)),1,'點一段線，會在正中間放一個點。'],
  right:['直角',I(L('M5 2V19H25')+L('M5 12H12V19','class="h"')),1,'在兩條線夾的地方點一下，就標上直角。'],
  ang:['角度',I(L('M24 19H4L18 3')+L('M14 19A10 10 0 0 0 10.6 11.5','class="h"')),1,'在兩條線夾的地方點一下，就標上弧線；點弧線可以寫度數。'],
- tick:['等長',I(L('M2 11H26')+L('M12 6V16M16 6V16','class="h"')),1,'點一段線就加一撇，再點一次變兩撇、三撇。'],
+ tick:['等長',I(L('M2 11H26')+L('M12 6V16M16 6V16','class="h"')),1,'點一段線或弧就加一撇，再點一次變兩撇、三撇。圓上要先放兩個點。'],
  chev:['平行記號',I(L('M2 11H26')+L('M10 5 16 11 10 17','class="h"')),1,'點一段線就加一個箭號，再點一次變兩個。'],
  len:['長度',I(L('M3 17H25')+'<text x="14" y="13">5</text>'),1,'點一段線就寫上長度，點那個數字可以改成別的字。'],
  fill:['塗色',I(L('M4 19V8L14 3 24 8V19Z')+L('M4 19V8L14 3V19Z','class="h" style="fill:currentColor;fill-opacity:.35"')),1,'在線圍起來的地方點一下就塗色，再點一次取消。點塗色的地方可以換顏色或斜線。'],
@@ -245,7 +251,7 @@ function commit(D,x){ const t=tool; let pickId=null,warn=''; api.mut(s=>{ s._new
       else {const q=P1(far({t:'sym',p,c:x.pid},0),{n:n&&n+"'",d});S1(p,x.pid);S1(x.pid,q);}}
     else if(t==='mid')P({x:1e6,y:1e6,by:{t:'mid',a:x.a,b:x.b}},{d:'dot',auto:0,want:'M'});
     else if(t==='right'||t==='ang'){const o=x.pid||P({x:x.v[0],y:x.v[1],by:x.by},{n:''}),same=s.obj.find(q=>q.t==='ang'&&q.o===o&&[[q.a,q.b],[q.b,q.a]].some(z=>z[0].g===x.a.g&&z[0].s===x.a.s&&z[1].g===x.b.g&&z[1].s===x.b.s));if(same){if(!!same.sq===(t==='right'))drop(s,same.id);else same.sq=t==='right'?1:0;}else put({t:'ang',sq:t==='right'?1:0,o,a:x.a,b:x.b,m:1,s:'',dg:false});}
-    else if(t==='tick'||t==='chev'||t==='len'){const e=s.obj.find(q=>q.t===t&&(q.a===x.a&&q.b===x.b||q.a===x.b&&q.b===x.a));if(!e)put({t,g:x.g,a:x.a,b:x.b,m:1,s:'',...(t==='len'?{k:'n',of:.4}:{})});else if(t==='len'||e.m>=3)drop(s,e.id);else e.m++;}
+    else if(t==='tick'||t==='chev'||t==='len'){const e=s.obj.find(q=>q.t===t&&!!q.arc===!!x.arc&&(!x.arc||q.g===x.g)&&(q.a===x.a&&q.b===x.b||!x.arc&&q.a===x.b&&q.b===x.a));if(!e)put({t,...(x.arc?{arc:1}:{}),g:x.g,a:x.a,b:x.b,m:1,s:'',...(t==='len'?{k:'n',of:.4}:{})});else if(t==='len'||e.m>=3)drop(s,e.id);else e.m++;}
     else if(t==='text'){const a=P({x:D[0].x,y:D[0].y},{n:'',tx:1});pickId=put({t:'text',a,s:''});}
     delete s._new; }); pend=[]; if(pickId){tool='sel';api.redraw();api.select(pickId,true);} else api.redraw(); if(warn)api.say(warn); }
 
@@ -263,7 +269,7 @@ function del(id){ const b=base(id||'');if(!b)return false; api.select(null);api.
 /* ---------- 滑鼠 ---------- */
 const raw=e=>{const p=api.xy(e),u=api.fig().unit;return [p[0]/u[0],p[1]/u[1]];}, opt=e=>({raw:e.altKey,touch:e.pointerType==='touch'});
 const over=(p,o)=>{ // 目前滑鼠在哪裡會畫出什麼
-  if(['tick','chev','len','mid'].includes(tool)){const x=piece(p);return x?{x,hl:[x.pa,x.pb]}:null;}
+  if(['tick','chev','len','mid'].includes(tool)){const x=piece(p);if(x)return {x,hl:[x.pa,x.pb]};const y=tool==='tick'&&arcPiece(p);return y?{x:{arc:1,g:y.g,a:y.a,b:y.b},hl:Array.from({length:25},(_,i)=>along(y.G,y.z[0]+(y.z[1]-y.z[0])*i/24))}:null;}
   if(tool==='fill'){const s=S(),f=face(s,solve(s),p);return f?{x:{at:p},area:f}:null;}
   if(['right','ang','bis'].includes(tool)){const x=corner(p,tool==='right');return x?{x}:null;}
   if(pend.length&&['perp','par','sym','tan'].includes(tool)){const x=target(p);return x?{x,hl:x.q||[x.p]}:null;}
