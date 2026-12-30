@@ -146,7 +146,12 @@ const Fig = (() => {
       h.add(id,p,d,{ell:{c:h.pt(c),rx,ry,a0,a1,full:Math.abs(a1-a0)>359.99},...x});};
     h.val=s=>value(s); return h;
   }
-  function build(kind,S,o={}){ const h=helper(kind,S,o), F=KIND[kind](h,S)||{}; const z=p=>p.id==='grid'?0:p.area?1:2; h.P.forEach((p,i)=>p.z=z(p)*1e4+i); h.P.sort((a,b)=>a.z-b.z);
+  /* 老師自己加的文字 S.notes：[{id,x,y,s}]。有坐標的圖記數學坐標；統計圖記在坐標軸框裡的比例；其他記成圖寬的比例，改大小時會跟著縮放 */
+  function noteRef(F,S,kind){ const z=F.proj(F.vecs?[0,0,0]:[0,0]),u=F.unit||[1,1];
+    if(['bar','hist','norm','scat','box'].includes(kind)){let b=[1e9,1e9,-1e9,-1e9];F.P.filter(p=>p.id==='axis'&&!p.tick).forEach(p=>p.pts.forEach(q=>{const c=cm(F,q);b=[Math.min(b[0],c[0]),Math.min(b[1],c[1]),Math.max(b[2],c[0]),Math.max(b[3],c[1])];}));if(b[2]>b[0])return {o:[b[0],b[1]],s:[b[2]-b[0],b[3]-b[1]>1e-6?b[3]-b[1]:1],z};}
+    if(S.size&&(!S.ax||S.axon===false))return {o:z,s:[S.size,S.size],z}; return {o:z,s:u,z,m:!F.vecs}; }
+  function build(kind,S,o={}){ const h=helper(kind,S,o), F=KIND[kind](h,S)||{};
+    if(S.notes&&S.notes.length){const R=noteRef({...h,...F},S,kind);S.notes.forEach(q=>h.lab(q.id,{tex:textTex(q.s),note:1,dirs:['c'],at:[R.m?h.pt([q.x,q.y]):h.pt(F.vecs?[0,0,0]:[0,0],R.o[0]+q.x*R.s[0]-R.z[0],R.o[1]+q.y*R.s[1]-R.z[1])]}));} const z=p=>p.id==='grid'?0:p.area?1:2; h.P.forEach((p,i)=>p.z=z(p)*1e4+i); h.P.sort((a,b)=>a.z-b.z);
     const u=F.unit; const big=h.P.some(p=>p.pts.some(q=>q.m.some(v=>Math.abs(v)>3000)))||u&&(Math.min(...u)<.02||Math.max(...u)>25);
     return {...h,...F,cmOnly:!!big&&!F.vecs}; }
 
@@ -164,7 +169,7 @@ const Fig = (() => {
     const pins=S.pos||{};
     const put=(l,c)=>{const a=cm(F,l.at0);l.c0=c;l.off=[c[0]-a[0],c[1]-a[1]];rects.push(rect(l,c));};
     // 拖過的先放，其他標籤會讓開
-    F.L.filter(l=>pins[l.id]).forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0);l.pinned=1;put(l,[a[0]+pins[l.id][0],a[1]+pins[l.id][1]]);});
+    F.L.filter(l=>pins[l.id]||l.note).forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0),q=!l.note&&pins[l.id]||[0,0];l.pinned=1;put(l,[a[0]+q[0],a[1]+q[1]]);});
     // 數字：一定要的先放，擠不下的省略
     const nums=F.L.filter(l=>l.fix).sort((a,b)=>(b.keep||0)-(a.keep||0)); let dropped=0;
     const place=(l,last)=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-l.w/2,a[1]]:[a[0],a[1]-.19-l.ht/2];
@@ -176,7 +181,7 @@ const Fig = (() => {
       if(!last&&l.ht>l.h0&&(over(c)>.02||rects.some(r=>near(rect(l,c),r,.05)))){l.ht=l.h0;l.moved=0;return place(l,1);}
       if(rects.some(r=>near(rect(l,c),r,.05))){ if(!l.keep){l.skip=1;dropped++;return;} } put(l,c); }; nums.forEach(l=>place(l));
     F.dropped=dropped;
-    const rest=F.L.filter(l=>!l.fix&&!pins[l.id]).sort((a,b)=>(b.first||0)-(a.first||0)||(a.late||0)-(b.late||0));
+    const rest=F.L.filter(l=>!l.fix&&!l.note&&!pins[l.id]).sort((a,b)=>(b.first||0)-(a.first||0)||(a.late||0)-(b.late||0));
     rest.forEach(l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
       const dl=l.dirs?all.map(d=>DIR[d]):(l.inside?[0,.3,-.3]:[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]).map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);
       l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0,.15]:[0,.12,.3,.55,.8,1.1])dl.forEach((d,di)=>{
@@ -247,6 +252,6 @@ const Fig = (() => {
     F.L.filter(l=>!l.num||F.cmOnly||l.pinned||l.moved).forEach(l=>o.push('  '+nd(l)));
     o.push('\\end{tikzpicture}'); return o.join('\n');
   }
-  return {KIND,at2,ev,isC,is,N,pgf,hasFracPow,resetPeak:()=>{peak=0;},peak:()=>peak,frac,niceTex,rule,POS,mult,hatch,HD,texCol,at:ev,hex,mix,parse,value,simp,tex,plain,nice,textTex,SYM,build,layout,tikz,cm,COL,WD,DS,TIP,tipSize,PT};
+  return {KIND,at2,ev,isC,is,N,pgf,hasFracPow,resetPeak:()=>{peak=0;},peak:()=>peak,frac,niceTex,rule,POS,mult,hatch,HD,texCol,at:ev,hex,mix,parse,value,simp,tex,plain,nice,textTex,SYM,noteRef,build,layout,tikz,cm,COL,WD,DS,TIP,tipSize,PT};
 })();
 if(typeof module!=='undefined'){module.exports=Fig;globalThis.Fig=Fig;}

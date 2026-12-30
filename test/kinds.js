@@ -227,7 +227,8 @@ KIND.quad=(h,S)=>{ const {rd,add,pt,lab,dot,st}=h, r=(k,t=POS)=>rd(k,S[k],t).v, 
   if(S.par&&n===4){let m=0;for(const[i,j]of[[0,2],[1,3]]){const p=sub(V[E[i][1]],V[E[i][0]]),q=sub(V[E[j][1]],V[E[j][0]]);if(Math.abs(p[0]*q[1]-p[1]*q[0])<1e-6*len(p)*len(q)){m++;const o=S.eq?.28:0,sh=(a,b)=>{const u=uni(sub(b,a));return[[a[0]+u[0]*o*2/G.u,a[1]+u[1]*o*2/G.u],b];};chev(h,G,'par',...sh(V[E[i][0]],V[E[i][1]]),m);chev(h,G,'par',...sh(V[E[j][1]],V[E[j][0]]),m);}}}
   ks.forEach((k,i)=>{const p=V[ks[(i+n-1)%n]],q=V[ks[(i+1)%n]],a=uni(sub(p,V[k])),b=uni(sub(q,V[k])),dg=Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1])))/D,rt=Math.abs(dg-90)<1e-4;if(S.ang||(S.rt&&rt))angle(h,G,'an'+k,p,V[k],q,{c:'r'},S.ang&&!rt?degT(dg):'');
     if(S.nms)lab(k,{tex:textTex(S.nm&&S.nm[k]||k),at:[pt(V[k])],ang:out(V[k],cen)}); });
-  if(S.side)E.forEach((e,i)=>{ if(T==='poly'&&i)return; const m=mid(V[e[0]],V[e[1]]),v=sub(V[e[1]],V[e[0]]);let o=uni([v[1],-v[0]]);if((m[0]-cen[0])*o[0]+(m[1]-cen[1])*o[1]<0)o=[-o[0],-o[1]];lab('s'+e[0]+e[1],{tex:niceTex(L[i]),at:[pt(m)],ang:Math.atan2(o[1],o[0]),gap:S.eq||S.par?.14:.08}); });
+  if(S.side)E.forEach((e,i)=>{ if(T==='poly'&&i&&((S.st||{})['s'+e[0]+e[1]]||{}).hide!==false)return; // 正多邊形預設只標一邊
+    const m=mid(V[e[0]],V[e[1]]),v=sub(V[e[1]],V[e[0]]);let o=uni([v[1],-v[0]]);if((m[0]-cen[0])*o[0]+(m[1]-cen[1])*o[1]<0)o=[-o[0],-o[1]];lab('s'+e[0]+e[1],{tex:niceTex(L[i]),at:[pt(m)],ang:Math.atan2(o[1],o[0]),gap:S.eq||S.par?.14:.08}); });
   return G; };
 
 /* ===== 圓、弦、切線、角 ===== */

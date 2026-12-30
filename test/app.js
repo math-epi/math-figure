@@ -68,23 +68,29 @@ const isNum=id=>/^t[xy]-?\d/.test(id), stId=id=>isNum(id)?'nums':id;
 // 一條線帶著的標籤、記號，隱藏或只印在教師版時一起動
 const LINK={tangent:['tl'],curve:['cl'],P:['Pl'],VO:['h','ra'],hgt:['hgl','hgr','hgx'],rad:['radl'],reg:['regl'],mean:['meanl'],dir:['dirl'],sh:['shv'],bars:['barl'],sec:['sece','sech','sd','sdl','sc','sr','srl','sR'],dih:['diha','dihl'],cc:['ccO','ccOl','ccr','ccrl'],ic:['icI','icIl','icr','icrl'],diag:['diO','dir'],axs:['axl','ra']};
 const linked=id=>{const all=new Set([...fig.P,...fig.L].map(x=>x.id));return [id,...(LINK[id]||[]),...['l','r','x','t'].map(c=>id+c),...(/^s\d+$/.test(id)?['l'+id]:[])].filter((i,k,a)=>(k===0||all.has(i))&&a.indexOf(i)===k).map(stId);};
+const noteOf=(S,id)=>(S.notes||[]).find(q=>q.id===id);
+// 自己加的文字：先放在圖的正下方，再讓老師拖到要的位置
+function addNote(){ closePop(); const k=doc.kind,S=doc[k],R=Fig.noteRef(fig,S,k),t=fig.tight,c=[(t[0]+t[2])/2,t[1]],id='note'+(1+Math.max(0,...(S.notes||[]).map(q=>+q.id.slice(4)))); mut(S=>{S.notes=[...(S.notes||[]),{id,s:'文字',...atNote(R,c)}];delete S.st[id];}); pickLab(id,true); }
+const atNote=(R,c)=>({x:+((c[0]-R.o[0])/R.s[0]).toPrecision(5),y:+((c[1]-R.o[1])/R.s[1]).toPrecision(5)});
+const killNote=id=>{sel=null;closePop();mut(S=>{S.notes=S.notes.filter(q=>q.id!==id);delete S.st[id];});};
+function pickLab(id,focus){ sel=id; closePop(); const lb=[...document.querySelectorAll('.lb')].find(x=>x.dataset.l===id); if(!lb)return; const r=lb.getBoundingClientRect(); pop={left:r.left,right:r.right,top:r.top,bottom:r.bottom}; render(); if(focus&&$('ltxt')){$('ltxt').focus({preventScroll:innerWidth>600});$('ltxt').select();} }
 let pop=null, popKey=''; // pop = 跳出的位置
 const stg=(k,os,lab)=>`<div class="seg" role="group" aria-label="${lab}">${os.map(o=>`<button data-st="${k}:${o[0]}" title="${o[2]}" aria-label="${o[2]}">${o[1]}</button>`).join('')}</div>`;
 function selbar(force){
   const k0=doc.kind,S=doc[k0],fr=k0==='free'; let l=sel&&fig.L.find(x=>x.id===sel),p=sel&&fig.P.find(x=>x.id===sel&&(!x.ghost||x.mk&&fr));
   if(sel&&!l&&!p)sel=null,pop=null; const hid=Object.keys(S.st).filter(k=>S.st[k].hide), tea=Object.keys(S.st).filter(k=>S.st[k].t&&!S.st[k].hide);
-  $('sel').innerHTML='<span class="hint">'+(doc.student?`現在看到的是學生版${tea.length?'，有 '+tea.length+' 項只印在教師版。':'。點圖上的東西，可以設成只印在教師版。'}`:(fr?Free.hint():(k0==='func'&&!S.tan.pt?'':FigUI.HINT[k0]||'')+'點線條、點或文字，旁邊會跳出顏色和其他選項。'))+'</span>'+(hid.length?`<button class="t" data-a="show">顯示隱藏的 ${hid.length} 項</button>`:'');
+  $('sel').innerHTML='<span class="hint">'+(doc.student?`現在看到的是學生版${tea.length?'，有 '+tea.length+' 項只印在教師版。':'。點圖上的東西，可以設成只印在教師版。'}`:(fr?Free.hint():(k0==='func'&&!S.tan.pt?'':FigUI.HINT[k0]||'')+'點線條、點或文字，旁邊會跳出顏色和其他選項。'))+'</span>'+(fr||doc.student?'':'<button class="t" data-a="note">＋ 加文字</button>')+(hid.length?`<button class="t" data-a="show">顯示隱藏的 ${hid.length} 項</button>`:'');
   const box=$('pop'); if(!pop||!sel){box.hidden=true;box.textContent='';popKey='';return;}
-  const k=[k0,sel,!!S.pos[sel],doc.bw].join(); const c=l?l.c:p.s.c;
+  const nt=noteOf(S,sel), k=[k0,sel,!!S.pos[sel],doc.bw].join(); const c=l?l.c:p.s.c;
   if(k!==popKey||force){ const fresh=box.hidden||popKey.split(',')[1]!==sel; popKey=k; const num=isNum(sel), ax=sel==='axis', W=[[1,wI(1),'細'],[2,wI(2),'中'],[3,wI(3),'粗']], line=fig.P.some(x=>x.id===sel&&!x.dot&&!x.area&&!x.ghost);
     box.innerHTML=`<div class="ph"><b>${esc(FigUI.name(sel,k0,!!l))}</b><button class="x" data-a="close" aria-label="關閉">✕</button></div>`
-     +(l&&!num?FigUI.mx('ltxt',`<input class="f w tx" id="ltxt" aria-label="標籤文字" autocomplete="off" value="${esc(S.txt[sel]!==undefined?S.txt[sel]:friendly(l.tex))}">`,'w'):'')
+     +(l&&!num?FigUI.mx('ltxt',`<input class="f w tx" id="ltxt" aria-label="標籤文字" autocomplete="off" value="${esc(nt?nt.s:S.txt[sel]!==undefined?S.txt[sel]:friendly(l.tex))}">`,'w'):'')
      +(doc.bw?'<p class="note">正在看黑白印刷，先不能選顏色。</p>':`<div class="pal" role="group" aria-label="顏色">${PAL.map(q=>`<button data-c="${q[1]}" style="background:${q[1]}" title="${q[0]}" aria-label="${q[0]}"></button>`).join('')}</div><label class="oc"><input type="color" id="oc">其他顏色</label>`)
      +(p&&p.area?row('塗法',stg('f',[['l',fI('l'),'淡色'],['h',fI('h'),'斜線'],['g',fI('g'),'反方向斜線'],['x',fI('x'),'交叉線']],'塗法')):'')
      +(line&&!ax&&sel!=='grid'?row('粗細',stg('w',W,'粗細'))+row('線型',stg('d',[['s',dashI('s'),'實線'],['d',dashI('d'),'虛線'],['t',dashI('t'),'點線']],'線型')):'')
      +FigUI.extra(sel,k0,S)+(FigUI.group(sel,fig,!!l,k0).length?'<button class="p" data-a="all">同類的都用這個樣式</button>':'')
      +(ax||num||sel==='grid'?'':'<label class="c"><input type="checkbox" id="tea">只印在教師版</label>')
-     +`<div class="pf">${l&&S.pos[sel]?'<button class="t" data-a="auto">放回自動位置</button>':''}${num?'':'<button class="t" data-a="hide">隱藏</button>'}<button class="t" data-a="undo1">恢復原樣</button></div>`;
+     +`<div class="pf">${l&&S.pos[sel]?'<button class="t" data-a="auto">放回自動位置</button>':''}${nt?'<button class="t" data-a="kill">刪除</button>':(num?'':'<button class="t" data-a="hide">隱藏</button>')+'<button class="t" data-a="undo1">恢復原樣</button>'}</div>`;
     box.hidden=false; showMath(); if(fresh)place(); }
   const h=Fig.hex(c).toLowerCase(); box.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===h)); if($('oc')&&document.activeElement!==$('oc'))$('oc').value=h; if($('tea'))$('tea').checked=!!(S.st[stId(sel)]||{}).t;
   if(p){const q=fig.P.find(x=>x.id===sel&&!x.dot)||p;box.querySelectorAll('[data-st]').forEach(b=>{const[k2,v]=b.dataset.st.split(':');b.setAttribute('aria-pressed',String(q.s[k2])===v);});}
@@ -111,9 +117,11 @@ const act=e=>{const b=e.target.closest('button');if(!b)return; const a=b.dataset
   else if(a==='close'){sel=null;closePop();render();}
   else if(a==='more'){tab='ax';sel=null;closePop();render();$('panel').scrollIntoView({block:'nearest'});}
   else if(a==='auto')mut(S=>delete S.pos[sel]);
-  else if(a==='undo1')mut(S=>{const L=linked(sel);delete S.st[stId(sel)];L.forEach(i=>{if(S.st[i])delete S.st[i].t;});delete S.txt[sel];delete S.pos[sel];popKey='';});
+  else if(a==='undo1')mut(S=>{const L=linked(sel),w=(S.st[sel]||{}).hide===false;delete S.st[stId(sel)];if(w)S.st[sel]={hide:false};L.forEach(i=>{if(S.st[i])delete S.st[i].t;});delete S.txt[sel];delete S.pos[sel];popKey='';});
   else if(a==='hide'){const L=linked(sel);sel=null;closePop();mut(S=>L.forEach(i=>{S.st[i]={...S.st[i],hide:true};}));}
-  else if(a==='show')mut(S=>{for(const k in S.st)delete S.st[k].hide;});
+  else if(a==='note')addNote();
+  else if(a==='kill')killNote(sel);
+  else if(a==='show')mut(S=>{for(const k in S.st)if(S.st[k].hide)delete S.st[k].hide;});
   else if(a==='all'){const l=fig.L.find(l=>l.id===sel),p=fig.P.find(p=>p.id===sel&&!p.dot)||fig.P.find(p=>p.id===sel),L=FigUI.group(sel,fig,!!l,doc.kind);mut(S=>{const{hide,t,...o}=S.st[sel]||{};const c=(l||{c:p&&p.s.c}).c;L.forEach(i=>{S.st[i]={...S.st[i],...o,c};});});} };
 $('sel').addEventListener('click',act);$('pop').addEventListener('click',act);
 $('pop').addEventListener('change',e=>{if(e.target.id==='tea'){const v=e.target.checked,L=linked(sel);if(doc.student){sel=null;closePop();}mut(S=>L.forEach(i=>{S.st[i]={...S.st[i],t:v};}));}});
@@ -146,6 +154,7 @@ function sync(){
   const S=doc[doc.kind]; panel();
   const all=q=>[...$('panel').querySelectorAll(q),...$('pop').querySelectorAll(q)];
   all('[data-p]').forEach(e=>{sync1(S,e);e.setAttribute('aria-invalid',!!fig.errs[e.dataset.p==='custom'?'expr':e.dataset.p]);});
+  all('[data-hid]').forEach(e=>{const h=(S.st[e.dataset.hid.split(' ')[0]]||{}).hide;e.checked=e.dataset.off?h===false:!h;});
   all('[data-e]').forEach(e=>{e.textContent=fig.errs[e.dataset.e]||'';});
   all('[data-n]').forEach(e=>{e.textContent=get(S,e.dataset.n);});
   all('[data-s]').forEach(g=>{const v=String(get(S,g.dataset.s));g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));});
@@ -171,14 +180,15 @@ function openMath(id){ const el=$(id);if(!el)return; tip(); if(!fxUsed){fxUsed=t
   const put=s=>{ if(doc.kind!==k)return; if(k==='free'&&/^pts\.\d+\.n$/.test(p))return change(S=>{Free.rename(S,p,s);}); if(id==='ltxt')return setTxt(lid,s); const q=p.split('.');q.pop();if(q.length&&get(doc[k],q.join('.'))==null)return; change(S=>set(S,p,s)); };
   MathField.open(el.closest('.mx'),v.trim()?Fig.textTex(v):'',t=>{ if(window.katex&&!kx(t)){hint('這個式子圖上畫不出來，沒有放進去。請換個寫法再試。');return;} put(friendly(t)); showMath(); })
    .catch(()=>hint('數學式編輯器載入不了，請檢查網路後再按一次。')); }
-const own=(S,id,v)=>{const x=FigUI.EXT[doc.kind];return !!(x&&x.txt(S,id,v));};
-function setTxt(id,v){ if(FigUI.EXT[doc.kind]&&Free.base(id))mut(S=>own(S,id,v)); else if(v.trim())mut(S=>{if(id==='nx'&&S.ax)S.ax.lx=v;else if(id==='ny'&&S.ax)S.ax.ly=v;else S.txt[id]=v;}); else mut(S=>{if(id==='nx'&&S.ax)S.ax.lx='x';else if(id==='ny'&&S.ax)S.ax.ly='y';else delete S.txt[id];}); if(sel===id)selbar(true); }
+const own=(S,id,v)=>{const q=noteOf(S,id);if(q){q.s=v;return true;}const x=FigUI.EXT[doc.kind];return !!(x&&x.txt(S,id,v));};
+function setTxt(id,v){ if(noteOf(doc[doc.kind],id))mut(S=>own(S,id,v.trim()?v:'文字')); else if(FigUI.EXT[doc.kind]&&Free.base(id))mut(S=>own(S,id,v)); else if(v.trim())mut(S=>{if(id==='nx'&&S.ax)S.ax.lx=v;else if(id==='ny'&&S.ax)S.ax.ly=v;else S.txt[id]=v;}); else mut(S=>{if(id==='nx'&&S.ax)S.ax.lx='x';else if(id==='ny'&&S.ax)S.ax.ly='y';else delete S.txt[id];}); if(sel===id)selbar(true); }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!b)return;const id=b.dataset.fx,el=$(id);if(b.classList.contains('fx')&&b.parentNode.classList.contains('on')){MathField.close();if(id==='ltxt')setTxt(sel,'');else change(S=>set(S,el.dataset.p,''));showMath();if($(id))$(id).focus();}else openMath(id);});
 document.addEventListener('focusin',e=>{if(e.target.closest('.mx'))showMath();});document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('.mx'))setTimeout(showMath,0);});
 // 和考卷、講義一樣，在欄位裡按 Alt+M（Mac 是 Option+M）也會開
 addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||e.code!=='KeyM'||MathField.busy())return;e.preventDefault();e.stopImmediatePropagation();const i=document.activeElement;if(i&&i.closest('.mx')&&!e.repeat)openMath(i.closest('.mx').querySelector('input').id);},true);
 function render(f){if(f)MathField.close();draw();selbar(f);sync();if(!embed)try{localStorage.setItem(KEY,JSON.stringify(doc));}catch(e){}}
 for(const R of [$('panel'),$('pop')])R.addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;change(S=>{if(doc.kind!=='free'||!Free.rename(S,p,v))set(S,p,v);},p);});
+$('panel').addEventListener('change',e=>{const D=e.target.dataset;if(!D.hid)return;const on=e.target.checked;mut(S=>D.hid.split(' ').forEach(i=>{S.st[i]={...S.st[i]};if(on&&!D.off)delete S.st[i].hide;else S.st[i].hide=!on;}));});
 $('panel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='quick')$('qgo').click();});
 for(const R of [$('panel'),$('pop')])R.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.closest('[data-s]'),D=b.dataset;
   if(D.tab){tab=D.tab;sync();}
@@ -216,7 +226,7 @@ st.addEventListener('pointerdown',e=>{ if(e.button)return; let t=e.target;
 addEventListener('pointermove',e=>{ if(doc.kind==='free'&&Free.tool!=='sel'&&(drag?drag.t==='tool'&&drag.pid===e.pointerId:e.target.closest&&e.target.closest('#stage'))){Free.move(e);return;} if(!drag||e.pointerId!==drag.pid||drag.t==='click')return; if(!drag.moved){if(Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)<4)return;drag.moved=1;closePop();}
   const S=doc[doc.kind],p=xy(e);
   if(drag.t==='lb'){ // 位置記成「離第一個錨點多遠」，改條件時會跟著走
-    const l=fig.L.find(x=>x.id===drag.id);if(!l)return;const a=Fig.cm(fig,l.at[0]);S.pos[drag.id]=[drag.c0[0]+p[0]-drag.p[0]-a[0],drag.c0[1]+p[1]-drag.p[1]-a[1]].map(v=>+v.toFixed(3));sel=drag.id;}
+    const l=fig.L.find(x=>x.id===drag.id);if(!l)return;const nt=noteOf(S,drag.id);if(nt)Object.assign(nt,atNote(Fig.noteRef(fig,S,doc.kind),[drag.c0[0]+p[0]-drag.p[0],drag.c0[1]+p[1]-drag.p[1]]));const a=Fig.cm(fig,l.at[0]);if(!nt)S.pos[drag.id]=[drag.c0[0]+p[0]-drag.p[0]-a[0],drag.c0[1]+p[1]-drag.p[1]-a[1]].map(v=>+v.toFixed(3));sel=drag.id;}
   else if(drag.t==='az'){const rd=doc.kind==='round',lo=rd?4:-85,hi=rd?75:85;if(!rd)S.az=Math.round((((drag.az-(e.clientX-drag.x)*.5)%360)+360)%360);S.el=Math.round(Math.max(lo,Math.min(hi,drag.el+(e.clientY-drag.y)*.4)));}
   else if(drag.t==='free')Free.pull(e);
   else { try{FigUI.DRAG[doc.kind](S,drag.h,[p[0]/fig.unit[0],p[1]/fig.unit[1]]);}catch(x){} }
@@ -227,9 +237,10 @@ st.addEventListener('dblclick',e=>{if(e.target.closest('.lb')&&$('ltxt')){$('ltx
 addEventListener('keydown',e=>{ if(MathField.busy())return; const ae=document.activeElement, inF=/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&ae.type!=='checkbox'&&ae.type!=='range';
   if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();e.key.toLowerCase()==='y'||e.shiftKey?go(next,past):go(past,next);return;}
   if(doc.kind==='free'&&!inF){if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();Free.del(sel);return;}if(e.key==='Enter'&&Free.busy){Free.done();return;}if(e.key==='Escape'&&!sel&&Free.cancel())return;}
+  if(!inF&&(e.key==='Delete'||e.key==='Backspace')&&sel&&noteOf(doc[doc.kind],sel)){e.preventDefault();killNote(sel);return;}
   if(e.key==='Escape'&&sel){sel=null;closePop();render();return;}
   if(inF||!sel)return; const l=fig.L.find(x=>x.id===sel),k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
-  if(k&&l&&ae.type!=='range'){e.preventDefault();const a=Fig.cm(fig,l.at[0]);mut(S=>{S.pos[sel]=[l.c0[0]+k[0]*.05-a[0],l.c0[1]+k[1]*.05-a[1]].map(v=>+v.toFixed(3));},'nudge'+sel);} });
+  if(k&&l&&ae.type!=='range'){e.preventDefault();const a=Fig.cm(fig,l.at[0]);mut(S=>{const q=noteOf(S,sel);if(q)Object.assign(q,atNote(Fig.noteRef(fig,S,doc.kind),[l.c0[0]+k[0]*.05,l.c0[1]+k[1]*.05]));else S.pos[sel]=[l.c0[0]+k[0]*.05-a[0],l.c0[1]+k[1]*.05-a[1]].map(v=>+v.toFixed(3));},'nudge'+sel);} });
 $('undo').onclick=()=>go(past,next);$('redo').onclick=()=>go(next,past);$('bw').onclick=()=>{push();doc.bw=!doc.bw;closePop();sel=null;render();};$('stu').onclick=()=>{push();doc.student=!doc.student;closePop();sel=null;render();};
 $('reset').onclick=()=>{push();const k=doc.kind,v=VAR[k]&&doc[k][VAR[k]];doc[k]=DEF()[k];if(v&&v!==doc[k][VAR[k]])FigUI.pick(k,v,doc[k]);sel=null;closePop();render(true);};
 $('texon').onchange=e=>{$('code').hidden=!e.target.checked;draw();};
