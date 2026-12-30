@@ -198,8 +198,8 @@ function angle(h,G,id,p,o,q,d,t,n=1) { const a=uni(sub(p,o)),b=uni(sub(q,o)),dg=
   if(Math.abs(dg-90)<1e-4){const s=.24/G.u,P=k=>[o[0]+k[0]*s,o[1]+k[1]*s];h.add(id,[h.pt(P(a)),h.pt(P([a[0]+b[0],a[1]+b[1]])),h.pt(P(b))],{w:1,...d});if(!t)return dg;}
   else { let s=angOf(a),e=angOf(b);while(e-s>180)e-=360;while(e-s<-180)e+=360;if(e<s)[s,e]=[e,s];for(let k=0;k<n;k++){const r=((dg<35?.62:.45)+k*.09)/G.u;h.arc(id,o,r,r,s,e,{w:1,...d});} }
   if(t){const r=((dg<35?.72:.52))/G.u;h.lab(id+'l',{tex:t,inside:1,at:[1,1.5,2.1].map(z=>h.pt([o[0]+B[0]*r*z,o[1]+B[1]*r*z])),ang:Math.atan2(B[1],B[0]),gap:.05,c:h.st(id,d).c});} return dg; }
-const ticks=(h,G,id,p,q,n)=>{const m=mid(p,q),v=uni(sub(q,p)),w=[-v[1],v[0]];for(let k=0;k<n;k++){const o=(k-(n-1)/2)*.09;h.add(id,[h.pt([m[0]+(v[0]*o+w[0]*.1)/G.u,m[1]+(v[1]*o+w[1]*.1)/G.u]),h.pt([m[0]+(v[0]*o-w[0]*.1)/G.u,m[1]+(v[1]*o-w[1]*.1)/G.u])],{w:2});}};
-const chev=(h,G,id,p,q,n)=>{const m=mid(p,q),v=uni(sub(q,p)),w=[-v[1],v[0]];for(let k=0;k<n;k++){const o=(k-(n-1)/2)*.12+.05,P=(a,b)=>h.pt([m[0]+(v[0]*a+w[0]*b)/G.u,m[1]+(v[1]*a+w[1]*b)/G.u]);h.add(id,[P(o-.1,.09),P(o,0),P(o-.1,-.09)],{w:2});}};
+const ticks=(h,G,id,p,q,n)=>{const m=mid(p,q),v=uni(sub(q,p)),w=[-v[1],v[0]];for(let k=0;k<n;k++){const o=(k-(n-1)/2)*.09;h.add(id,[h.pt([m[0]+(v[0]*o+w[0]*.1)/G.u,m[1]+(v[1]*o+w[1]*.1)/G.u]),h.pt([m[0]+(v[0]*o-w[0]*.1)/G.u,m[1]+(v[1]*o-w[1]*.1)/G.u])],{w:2},{gm:m});}};
+const chev=(h,G,id,p,q,n)=>{const m=mid(p,q),v=uni(sub(q,p)),w=[-v[1],v[0]];for(let k=0;k<n;k++){const o=(k-(n-1)/2)*.12+.05,P=(a,b)=>h.pt([m[0]+(v[0]*a+w[0]*b)/G.u,m[1]+(v[1]*a+w[1]*b)/G.u]);h.add(id,[P(o-.1,.09),P(o,0),P(o-.1,-.09)],{w:2},{gm:m});}};
 const out=(p,c)=>Math.atan2(p[1]-c[1],p[0]-c[0]);
 const degT=v=>{const r=Math.round(v*100)/100;return (Math.abs(v-r)<1e-6?'':'\\approx ')+r+'^{\\circ}';};
 

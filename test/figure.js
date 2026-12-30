@@ -159,9 +159,11 @@ const Fig = (() => {
   const DIR={e:[1,0],ne:[1,1],n:[0,1],nw:[-1,1],w:[-1,0],sw:[-1,-1],s:[0,-1],se:[1,-1],c:[0,0]};
   const cm=(F,p)=>{const q=F.proj(p.m);return [q[0]+p.ox,q[1]+p.oy];};
   function hits(r,a,b){ let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1]; for(const [p,q] of [[-dx,a[0]-r[0]],[dx,r[2]-a[0]],[-dy,a[1]-r[1]],[dy,r[3]-a[1]]]){ if(p===0){if(q<0)return 0;}else{const u=q/p;if(p<0){if(u>t1)return 0;if(u>t0)t0=u;}else{if(u<t0)return 0;if(u<t1)t1=u;}} } return Math.hypot(dx,dy)*(t1-t0); }
-  function layout(F,S,measure) {
+  function layout(F,S,measure,K={}) { // K：線條、箭頭放大的倍率，標籤要跟著離遠一點
+    const ln=K.line||1, mk=K.mark||1, dr=.03+.07*mk, far=(ln-1)*.4*PT;
     const fs=S.fs*PT; const rects=[]; const segs=F.P.filter(p=>!p.light&&!p.dot&&!p.area&&!p.ghost).map(p=>({w:p.id==='axis'?(p.tick?1:2):p.id==='drop'||p.id==='proj'?1.5:4,p:p.pts.map(q=>cm(F,q))}));
-    const dots=F.P.filter(p=>p.dot&&!p.ghost).map(p=>{const c=cm(F,p.pts[0]);return [c[0]-.1,c[1]-.1,c[0]+.1,c[1]+.1];});
+    const dots=F.P.filter(p=>p.dot&&!p.ghost).map(p=>{const c=cm(F,p.pts[0]);return [c[0]-dr,c[1]-dr,c[0]+dr,c[1]+dr];});
+    if(mk>1)F.P.forEach(p=>{if(!p.tip||p.tip==='none')return;const q=p.pts.map(m=>cm(F,m)),n=q.length-1,z=tipSize(p.s.w),t=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,k=z.L*PT*mk/2,c=[b[0]-(b[0]-a[0])/L*k,b[1]-(b[1]-a[1])/L*k],g=z.W*PT*mk/2;dots.push([c[0]-g,c[1]-g,c[0]+g,c[1]+g]);};if(p.tipE===undefined||p.tipE)t(q[n-1],q[n]);if(p.tipS===undefined?p.both:p.tipS)t(q[1],q[0]);});
     const rect=(l,c,g=0)=>[c[0]-l.w/2-g,c[1]-l.ht/2-g,c[0]+l.w/2+g,c[1]+l.ht/2+g];
     const ov=(a,b)=>{const x=Math.min(a[2],b[2])-Math.max(a[0],b[0]),y=Math.min(a[3],b[3])-Math.max(a[1],b[1]);return x>0&&y>0?x*y:0;};
     const near=(a,b,g)=>ov([a[0]-g,a[1]-g,a[2]+g,a[3]+g],b)>0;
@@ -172,7 +174,7 @@ const Fig = (() => {
     F.L.filter(l=>pins[l.id]||l.note).forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0),q=!l.note&&pins[l.id]||[0,0];l.pinned=1;put(l,[a[0]+q[0],a[1]+q[1]]);});
     // 數字：一定要的先放，擠不下的省略
     const nums=F.L.filter(l=>l.fix).sort((a,b)=>(b.keep||0)-(a.keep||0)); let dropped=0;
-    const place=(l,last)=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-l.w/2,a[1]]:[a[0],a[1]-.19-l.ht/2];
+    const place=(l,last)=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-far-l.w/2,a[1]]:[a[0],a[1]-.19-far-l.ht/2];
       // 被曲線或虛線壓到時，換到旁邊或軸的另一側
       const over=q=>{const R=rect(l,q,.05);let v=0;for(const s of segs)for(let i=1;i<s.p.length;i++)v+=hits(R,s.p[i-1],s.p[i]);return v;};
       if(over(c)>.02){ const b=l.num==='y',g=.09,X=l.w/2+g,Y=l.ht/2+g, C=b?[[-.17-l.w/2,Y],[-.17-l.w/2,-Y],[.17+l.w/2,0],[.17+l.w/2,Y],[.17+l.w/2,-Y]]:[[-X,-Y-.06],[X,-Y-.06],[0,Y+.1],[-X,Y+.04],[X,Y+.04]];
@@ -186,7 +188,7 @@ const Fig = (() => {
       const dl=l.dirs?all.map(d=>DIR[d]):(l.inside?[0,.3,-.3]:[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]).map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);
       l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0,.15]:[0,.12,.3,.55,.8,1.1])dl.forEach((d,di)=>{
         // 標籤的邊緣（不是中心）離點固定距離
-        const u=l.dirs?d:d, n=Math.hypot(...u)||1, ux=u[0]/n, uy=u[1]/n, g=l.gap+r;
+        const u=l.dirs?d:d, n=Math.hypot(...u)||1, ux=u[0]/n, uy=u[1]/n, g=l.gap+far+r;
         const c=l.dirs?[a[0]+d[0]*(l.w/2+(d[1]?g*.6:g)),a[1]+d[1]*(l.ht/2+(d[0]?g*.6:g))]
           :(()=>{const k=Math.min(Math.abs(ux)>1e-6?(l.w/2)/Math.abs(ux):1e9,Math.abs(uy)>1e-6?(l.ht/2)/Math.abs(uy):1e9);return [a[0]+ux*(k+g),a[1]+uy*(k+g)];})();
         let cost=di*.06+ai*.25+r*1.6+(di>=own?.6:0); const R=rect(l,c,.05);

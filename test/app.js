@@ -1,4 +1,6 @@
 {
+// 使用手冊。GUIDE_ON 改成 true，上方才會出現「使用教學」；要等手冊的網頁打得開
+const GUIDE='https://math-epi.github.io/math-figure/manual.html', GUIDE_ON=false;
 const $=i=>document.getElementById(i), clone=o=>JSON.parse(JSON.stringify(o)), {T,DEFS,CAT,VAR,TITLE,key,PANEL,axisPanel,hasAx,row,seg,chk,esc,setExpr,FGROUP}=FigUI;
 const KEY='math-figure-demo-1', FAV='math-figure-fav-1', TURN=['solid','poly','space','round','globe'];
 const DEF=()=>{const d={kind:'func',bw:false,student:false,...DEFS()};setExpr(d.func);return d;};
@@ -13,12 +15,7 @@ const change=(fn,k)=>mut(S=>{const has=Object.keys(S.txt).length,a=has&&autos();
 const go=(a,b)=>{if(!a.length)return;b.push(JSON.stringify(doc));doc=JSON.parse(a.pop());lastK=null;sel=null;closePop();Free.stop();render(true);};
 /* ---------- 量標籤 ---------- */
 const cache=new Map();
-// 只輸出 HTML：附帶的 MathML 遇到 \\mkern 會被瀏覽器解析錯，後面的標籤全部消失
-const kx=t=>{try{return katex.renderToString('{'+t+'}',{throwOnError:true,output:'html',macros:{'\\vv':'\\overrightarrow{#1}','\\npar':'\\mathrel{\\rlap{/\\!/}\\kern.16em\\raisebox{.05em}{$\\scriptstyle\\diagdown$}\\kern.165em}'},strict:false,trust:false});}catch(e){return null;}};
-const html=t=>window.katex?(kx(t)||'<span class="katex">'+esc(t)+'</span>'):'<span class="katex"><i>'+esc(t.replace(/\\text\{([^}]*)\}/g,'$1').replace(/[\\{}]/g,''))+'</i></span>';
-function measure(t){ if(cache.has(t))return cache.get(t); const m=$('ms'); m.innerHTML='<span style="display:inline-block">'+html(t)+'</span>'; const o=m.firstChild.getBoundingClientRect(), bs=[...m.querySelectorAll('.base')]; let r;
-  if(bs.length){const q=bs.map(b=>b.getBoundingClientRect()),S=[...m.querySelectorAll('.base>.strut')].map(b=>b.getBoundingClientRect()),s={top:Math.min(...S.map(b=>b.top)),height:Math.max(...S.map(b=>b.bottom))-Math.min(...S.map(b=>b.top))};r={w:(Math.max(...q.map(b=>b.right))-q[0].left)/100,h:s.height/100,d:0,ox:(q[0].left-o.left)/100,oy:(s.top-o.top)/100};}
-  else r={w:o.width/100,h:.7,d:.2,ox:0,oy:.15}; m.textContent='';cache.set(t,r);return r; }
+const html=MathFigure.texHtml, measure=t=>{if(!cache.has(t))cache.set(t,MathFigure.measureIn($('ms'),t));return cache.get(t);};
 /* ---------- 畫面 ---------- */
 let fig,view,sel=null,drag=null,tab='cond';
 const css=(c,l)=>{if(l)return doc.bw||c==='y'?'#c4c4c4':Fig.mix(Fig.hex(c),'#ffffff',.65);return doc.bw?(c==='y'?'#666':'#000'):Fig.hex(c);};
@@ -26,29 +23,15 @@ function draw(){
   const S=doc[doc.kind], F=Fig.layout(Fig.build(doc.kind,S,{student:doc.student}),S,measure); fig=F;
   const el=$('stage'),W=el.clientWidth,H=el.clientHeight,b=F.box,w=b[2]-b[0],h=b[3]-b[1];
   if(!drag||!view||drag.t==='az')view={s:Math.max(4,Math.min((W-24)/w,(H-24)/h,78)),W,H,x:0,y:0},view.x=W/2-view.s*(b[0]+b[2])/2,view.y=H/2+view.s*(b[1]+b[3])/2;
-  const fr=doc.kind==='free'; const s=view.s,PX=Fig.PT*s,X=v=>(view.x+v*s).toFixed(2),Y=v=>(view.y-v*s).toFixed(2); let o=fr?Free.paper():'',hA='',hB='',hC='',hD=''; // 由下到上：塗色、坐標軸、線、點
-  let padded=false; const pads=()=>{padded=true;(F.pads||[]).forEach(({r})=>{o+=`<rect x="${X(r[0])}" y="${Y(r[3])}" width="${(r[2]-r[0])*s}" height="${(r[3]-r[1])*s}" fill="#fff"/>`;});};
-  F.P.forEach((p,pi)=>{ if(!padded&&!p.area&&!p.light)pads(); const c=css(p.s.c,p.light), lw=Fig.WD[p.s.w][1]*PX, on=sel===p.id;
+  const fr=doc.kind==='free'; const s=view.s,PX=Fig.PT*s,X=v=>(view.x+v*s).toFixed(2),Y=v=>(view.y-v*s).toFixed(2); let hA='',hB='',hC='',hD=''; // 由下到上：塗色、坐標軸、線、點
+  // 線條本身由 render.js 畫，這裡只加上看不見、讓滑鼠點得到的部分
+  const o=(fr?Free.paper():'')+MathFigure.paint(F,{s,X,Y,css,bw:doc.bw,each:(p,g)=>{ const on=sel===p.id;
     if(p.ghost){const [x,y]=Fig.cm(F,p.pts[0]);if(p.mk)hD+=`<circle class="mkp" cx="${X(x)}" cy="${Y(y)}" r="${on?6:3}" fill="#fff" stroke="#2340b8" stroke-width="${on?2.4:1.2}" stroke-opacity="${on?1:.45}"/>`;hD+=`<circle data-id="${p.id}" data-h="${p.h}" cx="${X(x)}" cy="${Y(y)}" r="14" fill="transparent"/>`;return;}
-    if(p.area){ const d=p.loops.map(l=>'M'+l.map(m=>{const q=Fig.cm(F,m);return X(q[0])+' '+Y(q[1]);}).join('L')+'Z').join('');
-      if(p.s.f==='l')o+=`<path d="${d}" fill-rule="evenodd" fill="${doc.bw||p.s.c==='k'?'#dbdbdb':Fig.mix(Fig.hex(p.s.c),'#ffffff',.78)}"/>`;
-      else{ let q='';for(const g of Fig.hatch(F,p))for(let k=g.k0;k<=g.k1;k++)q+=`M${X(g.x0)} ${Y(g.y0+k*Fig.HD)}L${X(g.x1)} ${Y(g.y1+k*Fig.HD)}`;
-        o+=`<clipPath id="cp${pi}"><path d="${d}" clip-rule="evenodd"/></clipPath><path d="${q}" clip-path="url(#cp${pi})" stroke="${css(p.s.c)}" stroke-width="${.2*PX}" fill="none"/>`; }
-      hA+=`<path data-id="${p.id}" class="ar" d="${d}" fill-rule="evenodd" fill="${on?'#2340b82b':'transparent'}"/>`; return; }
-    const q=p.pts.map(m=>Fig.cm(F,m));
-    if(p.dot){const [x,y]=q[0];if(on)hD+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${5*PX}" fill="none" stroke="#2340b8" stroke-width="2"/>`;
-      o+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${2*PX}" fill="${p.open?'#fff':css(p.s.c)}" stroke="${css(p.s.c)}" stroke-width="${lw}"/>`;
+    if(p.area){hA+=`<path data-id="${p.id}" class="ar" d="${g.d}" fill-rule="evenodd" fill="${on?'#2340b82b':'transparent'}"/>`;return;}
+    if(p.dot){const {x,y}=g;if(on)hD+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${5*PX}" fill="none" stroke="#2340b8" stroke-width="2"/>`;
       hD+=`<circle data-id="${p.id}" ${p.h?`data-h="${p.h}"`:''} cx="${X(x)}" cy="${Y(y)}" r="${Math.max(p.h?14:10,3*PX)}" fill="transparent"/>`;return;}
-    const e=p.tip&&p.tip!=='none'&&(p.tipE===undefined||p.tipE), b0=p.tip&&p.tip!=='none'&&(p.tipS===undefined?p.both:p.tipS), z=Fig.tipSize(p.s.w);
-    const tip=(a,t)=>{ // t 是箭頭尖端
-      const L=Math.hypot(t[0]-a[0],t[1]-a[1])||1,u=[(t[0]-a[0])/L,(t[1]-a[1])/L],k=Fig.PT,at=(l,v)=>X(t[0]-u[0]*l*k-u[1]*v*k)+','+Y(t[1]-u[1]*l*k+u[0]*v*k);
-      if(p.tip==='open'){o+=`<polyline points="${at(z.B,z.W/2)} ${at(.7*Fig.WD[p.s.w][1],0)} ${at(z.B,-z.W/2)}" fill="none" stroke="${c}" stroke-width="${lw}"/>`;return [t[0]-u[0]*k,t[1]-u[1]*k];}
-      o+=`<polygon points="${at(0,0)} ${at(z.L,z.W/2)} ${p.tip==='stealth'?at(z.L-z.I,0):''} ${at(z.L,-z.W/2)}" fill="${c}"/>`;const cutL=(z.L-(p.tip==='stealth'?z.I:0)-.3)*k;return [t[0]-u[0]*cutL,t[1]-u[1]*cutL];};
-    const pp=q.slice(),n=q.length-1; if(e)pp[n]=tip(q[n-1],q[n]); if(b0)pp[0]=tip(q[1],q[0]);
-    const tag=p.closed||p.ell&&p.ell.full?'polygon':'polyline', pts=pp.map(v=>X(v[0])+','+Y(v[1])).join(' '), da=Fig.DS[p.s.d][1];
-    o+=`<${tag} points="${pts}" fill="none" stroke="${c}" stroke-width="${lw}" ${da?`stroke-dasharray="${da.map(v=>v*PX)}"`:''} ${p.round?'stroke-linecap="round" stroke-linejoin="round"':''}/>`;
-    if(on)hB+=`<${tag} points="${pts}" fill="none" stroke="#2340b8" stroke-opacity=".22" stroke-width="${lw+9}"/>`;
-    const t=`<${tag} data-id="${p.id}" points="${pts}" fill="none" stroke="transparent" stroke-width="${p.light?7:15}"/>`; if(p.light)hA=t+hA;else if(p.id==='axis')hB=t+hB;else hC+=t; });
+    if(on)hB+=`<${g.tag} points="${g.pts}" fill="none" stroke="#2340b8" stroke-opacity=".22" stroke-width="${g.lw+9}"/>`;
+    const t=`<${g.tag} data-id="${p.id}" points="${g.pts}" fill="none" stroke="transparent" stroke-width="${p.light?7:15}"/>`; if(p.light)hA=t+hA;else if(p.id==='axis')hB=t+hB;else hC+=t; }});
   // 細的、後面的先墊底，曲線和點在上面才點得到
   $('svg').innerHTML=o+hA+hB+hC+hD+(fr?'<g id="fov">'+Free.overlay()+'</g>':'');
   const f=S.fs*Fig.PT*s;
@@ -260,12 +243,11 @@ document.addEventListener('change',e=>{const q=e.target.dataset&&e.target.datase
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.q)e.target.blur();});
 st.addEventListener('pointerleave',()=>{if(doc.kind==='free'&&!drag&&!Free.busy)Free.leave();});
 /* ---------- 存起來的條件：舊檔缺的欄位補上預設值 ---------- */
-function fill(k,S){ const d=DEFS()[k],o={...d,...clone(S)}; for(const q of ['ax','tan','sh','c','nm','ang','alt','med','bis','on','v','meet'])if(d[q]&&typeof d[q]==='object')o[q]={...d[q],...o[q]};
-  if(k==='solid')for(const m of ['pos','txt','st'])for(const i of 'VABCO')if(o[m][i]!==undefined){o[m]['n:'+i]=o[m][i];delete o[m][i];}
-  if(k==='func')setExpr(o); return o; }
+const fill=MathFigure.fill;
 const load=s=>{const d=DEF();for(const k in d)if(s[k]!==undefined)d[k]=typeof d[k]==='object'?fill(k,s[k]):s[k];if(!PANEL[d.kind])d.kind='func';return d;};
 /* ---------- 給考卷、講義工作台用：放在 iframe 裡，用訊息傳條件（說明見 介面說明.md） ---------- */
 let embed=null;
+if(GUIDE_ON){$('guide').href=GUIDE;$('guide').hidden=false;}
 const output=()=>{const k=doc.kind,S=doc[k],tk=student=>Fig.tikz(Fig.layout(Fig.build(k,S,{student}),S,measure),S,false),t=tk(false),hasT=Object.values(S.st).some(q=>q.t&&!q.hide),b=Fig.layout(Fig.build(k,S),S,measure).tight;
   return {type:'math-figure:save',version:1,title:TITLE[key(k,S)],data:{version:1,kind:k,S:clone(S)},tikz:t,tikzStudent:hasT?tk(true):t,libs:['arrows.meta'],widthCm:+(b[2]-b[0]).toFixed(2),heightCm:+(b[3]-b[1]).toFixed(2)};};
 if(parent!==window)addEventListener('message',e=>{ const m=e.data; if(e.source!==parent||!m||m.type!=='math-figure:open')return; embed={origin:e.origin}; past=[];next=[];sel=null;closePop();
