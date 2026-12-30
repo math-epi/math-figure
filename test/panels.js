@@ -19,7 +19,7 @@ const size=(a=3,b=15)=>fs('大小',row('圖的寬度',rng('size',a,b,.2,'圖的�
 const view=(a=-85,b=85)=>fs('視角',row('左右轉',rng('az',0,360,1,'左右轉'))+row('上下看',rng('el',a,b,1,'上下看'))+note('也可以直接在圖上空白處拖。被擋住的稜會自動變虛線。')+'<button class="p" data-act="view">回到原本視角</button>');
 
 /* ---------- 基本函數：名稱、係數、算式、填空樣子、[x0,x1,y0,y1,dx,dy]、切點 ---------- */
-const EXT={}, Free0={DEF:{u:.8,nid:0,pts:[],obj:[],snap:true,gs:true,gp:false,names:true,axon:false}};
+const MORE={}, EXT={}, Free0={DEF:{u:.8,nid:0,pts:[],obj:[],snap:true,gs:true,gp:false,names:true,axon:false}};
 const T={
  linear:['一次函數',['2','-3'],c=>`(${c[0]})*x+(${c[1]})`,['y =',0,'x +',1],[-3.5,4.5,-4.5,4.5,1,1],'2'],
  quad:['二次函數',['1/2','0','-1'],c=>`(${c[0]})*x^2+(${c[1]})*x+(${c[2]})`,['y =',0,'x² +',1,'x +',2],[-3.5,4.5,-2.5,4.5,1,1],'2'],
@@ -64,6 +64,7 @@ const DEFS=()=>({
  norm:C({size:9.4,hcm:4.2,mu:'0',sig:'1',lab:'sym',lines:true,sh:true,a:'-1',b:'1',pct:false,yax:false,ax:{...AX,lx:'x'}}),
  tree:C({size:7.4,gap:1.1,data:'- 紅 3/5\n-- 紅 2/4\n-- 白 2/4\n- 白 2/5\n-- 紅 3/4\n-- 白 1/4',prod:true}),
  free:C({...Free0.DEF,pts:[],obj:[],ax:{...AX,x0:'-4.5',x1:'5.5',y0:'-3.5',y1:'4.5'}}),
+ ...Object.fromEntries(Object.entries(MORE).map(([k,f])=>[k,f()])),
  venn:C({size:7,n:2,a:'A',b:'B',c:'C',U:true,on:{},v:{}})});
 /* ---------- 左邊的選單 ---------- */
 const F_=k=>[T[k][0],'func:'+k];
@@ -71,8 +72,9 @@ const CAT=[['自己畫',[['自由畫圖','free']]],
  ['數線',[['不等式解集','line'],['距離與分點','dist']]],
  ['函數圖形',Object.keys(T).map(F_)],
  ['平面圖形',[['三角形','tri'],['圓與切線','circ'],['平行四邊形','quad:para'],['長方形','quad:rect'],['正方形','quad:sq'],['菱形','quad:rhom'],['梯形','quad:trap'],['鳶形','quad:kite'],['正多邊形','quad:poly'],['向量','vec']]],
- ['圓錐曲線與區域',[['圓','conic:circle'],['橢圓','conic:ellipse'],['拋物線','conic:para'],['雙曲線','conic:hyper'],['不等式區域','region']]],
+ ['曲線與區域',[['自己輸入方程式','eq'],['圓','conic:circle'],['橢圓','conic:ellipse'],['拋物線','conic:para'],['雙曲線','conic:hyper'],['不等式區域','region']]],
  ['立體圖形',[['四面體','solid'],['正方體','poly:cube'],['長方體','poly:box'],['角錐','poly:pyr'],['角柱','poly:pri'],['圓柱','round:cyl'],['圓錐','round:cone'],['圓台','round:frus'],['球','round:ball'],['空間坐標','space']]],
+ ['球面與透視',[['經線、緯線','globe'],['一點透視','persp:one'],['兩點透視','persp:two'],['鐵軌','persp:rail'],['電線桿','persp:pole'],['地磚','persp:floor']]],
  ['統計與機率',[['長條圖','bar'],['直方圖','hist'],['散布圖','scat'],['盒狀圖','box'],['常態曲線','norm'],['樹狀圖','tree'],['文氏圖','venn']]]];
 // 選單裡函數再依種類分成一列一列；按鈕用短名稱，完整名稱放在提示裡
 const FGROUP=[['多項式',[['linear','一次'],['quad','二次'],['cubic','三次']]],['絕對值',[['abs','一個'],['abs2','兩個相加']]],['根號分式',[['sqrt','根號'],['recip','反比例']]],['指數對數',[['exp','指數'],['log','對數']]],['三角函數',[['sin','sin'],['cos','cos'],['tan','tan']]],['其他',[['piece','分段'],['custom','自己輸入']]]];
@@ -86,6 +88,7 @@ function pick(k,f,S) { // 換成同類的另一種，帶入適合的條件
   if(k==='conic'){ const R={circle:['0','0','-4.5','4.5','-4.5','4.5'],ellipse:['0','0','-6.5','6.8','-4.5','4.8'],para:['0','0','-2.5','6.5','-4.5','4.5'],hyper:['0','0','-6.5','6.8','-3.5','3.8']}[f]; [S.h,S.k,S.ax.x0,S.ax.x1,S.ax.y0,S.ax.y1]=R; S.dir='h'; S.box=f==='hyper'||f==='para'; S.ctr=f==='circle'; if(f==='circle')S.a='3'; S.pco=f!=='hyper'; if(f==='ellipse'){S.a='5';S.b='3';} if(f==='hyper'){S.a='2';S.b='1';} }
   if(k==='quad'){ Object.assign(S,{para:{a:'5',b:'3',t:'60',par:true,eq:false},rect:{a:'5',b:'3',par:false,eq:false},sq:{a:'4',eq:true,par:false},rhom:{a:'4',t:'60',eq:true,par:false},trap:{a:'6',b:'3',c:'3',off:'',par:true,eq:false},kite:{a:'3',b:'5',t:'90',eq:true,par:false},poly:{a:'2',eq:false,par:false}}[f]); }
   if(k==='poly'){ Object.assign(S,{cube:{a:'3'},box:{a:'3',b:'5',h:'3'},pyr:{n:'4',a:'3',h:'3'},pri:{n:'3',a:'3',h:'4'}}[f],{mids:[],segs:'',sec:'',dih:''}); }
+  if(k==='persp')Object.assign(S,{one:{vx:'5',vy:'4',vn:'V'},two:{vx:'-6.5',vy:'4.5',vn:'V_1',ex:'0',ey:'0'},rail:{vx:'0',vy:'4',vn:'V',ax:'-3',bx:'3',gy:'0',num:'10',gap:20,far:true},pole:{vx:'4',vy:'2',vn:'V',ax:'-3',bx:'8',gy:'0',num:'6',gap:28,far:false,ph:'3.5',sd:'l'},floor:{vx:'0',vy:'4',vn:'V',ax:'-4',bx:'4',gy:'0',num:'5',gap:28}}[f]);
   if(k==='round')Object.assign(S,{cyl:{r:'2',h:'4'},cone:{r:'2',h:'4'},frus:{r:'2',r2:'1',h:'3'},ball:{r:'2',d:'1'}}[f]);
 }
 /* ---------- 新增一列時的內容 ---------- */
@@ -176,5 +179,5 @@ const ACT={ view:S=>{S.el=20;S.az=115;}, reg:S=>{try{S.h=Fig.nice(num(S.a)*Math.
  fit:(S,k)=>{const f=(lo,hi)=>{const w=Math.max(hi-lo,1e-9),d=[1,2,5,10].map(m=>m*10**Math.floor(Math.log10(w/6))).find(d=>w/d<=9)||w/6,r=v=>String(+v.toPrecision(8));return[r(Math.floor(lo/d)*d-d*.5),r(Math.ceil(hi/d)*d+d*.9),r(d)];}; const N=s=>String(s).split(/[,，、\s]+/).filter(Boolean).map(t=>{try{return num(t);}catch(e){return NaN;}}).filter(v=>!isNaN(v));
   if(k==='box'){const v=S.groups.flatMap(g=>N(g.d));if(v.length)[S.ax.x0,S.ax.x1,S.ax.dx]=f(Math.min(...v),Math.max(...v));}
   else{const P=S.data.split(/\n|;|；/).map(N).filter(p=>p.length===2);if(!P.length)return;const X=P.map(p=>p[0]),Y=P.map(p=>p[1]);[S.ax.x0,S.ax.x1,S.ax.dx]=f(Math.min(...X),Math.max(...X));[S.ax.y0,S.ax.y1,S.ax.dy]=f(Math.min(...Y),Math.max(...Y));const r=(num(S.ax.x1)-num(S.ax.x0))/(num(S.ax.y1)-num(S.ax.y0))*.75;S.ax.ratio=String(+r.toPrecision(3));S.ax.ratioFit=1;} } };
-return {H:{row,seg,chk,inp,mi,err,eq,note,fs,rng,esc,add,rm,size,tg,mx,ARW},EXT,T,setExpr,DEFS,CAT,VAR,TITLE,key,pick,TPL,MAX,PANEL,axisPanel,hasAx,name,group,extra,DRAG,HINT,ACT,row,seg,chk,esc,mx,FGROUP};
+return {MORE,TPL,MAX,H:{row,seg,chk,inp,mi,err,eq,note,fs,rng,esc,add,rm,size,tg,mx,ARW},EXT,T,setExpr,DEFS,CAT,VAR,TITLE,key,pick,TPL,MAX,PANEL,axisPanel,hasAx,name,group,extra,DRAG,HINT,ACT,row,seg,chk,esc,mx,FGROUP};
 })();

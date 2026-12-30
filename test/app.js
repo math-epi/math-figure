@@ -1,6 +1,6 @@
 {
 const $=i=>document.getElementById(i), clone=o=>JSON.parse(JSON.stringify(o)), {T,DEFS,CAT,VAR,TITLE,key,PANEL,axisPanel,hasAx,row,seg,chk,esc,setExpr,FGROUP}=FigUI;
-const KEY='math-figure-demo-1', FAV='math-figure-fav-1', TURN=['solid','poly','space','round'];
+const KEY='math-figure-demo-1', FAV='math-figure-fav-1', TURN=['solid','poly','space','round','globe'];
 const DEF=()=>{const d={kind:'func',bw:false,student:false,...DEFS()};setExpr(d.func);return d;};
 let doc=DEF();
 /* ---------- 上一步 ---------- */
@@ -71,8 +71,8 @@ const linked=id=>{const all=new Set([...fig.P,...fig.L].map(x=>x.id));return [id
 let pop=null, popKey=''; // pop = 跳出的位置
 const stg=(k,os,lab)=>`<div class="seg" role="group" aria-label="${lab}">${os.map(o=>`<button data-st="${k}:${o[0]}" title="${o[2]}" aria-label="${o[2]}">${o[1]}</button>`).join('')}</div>`;
 function selbar(force){
-  const k0=doc.kind,S=doc[k0]; let l=sel&&fig.L.find(x=>x.id===sel),p=sel&&fig.P.find(x=>x.id===sel&&(!x.ghost||x.mk));
-  if(sel&&!l&&!p)sel=null,pop=null; const fr=k0==='free'; const hid=Object.keys(S.st).filter(k=>S.st[k].hide), tea=Object.keys(S.st).filter(k=>S.st[k].t&&!S.st[k].hide);
+  const k0=doc.kind,S=doc[k0],fr=k0==='free'; let l=sel&&fig.L.find(x=>x.id===sel),p=sel&&fig.P.find(x=>x.id===sel&&(!x.ghost||x.mk&&fr));
+  if(sel&&!l&&!p)sel=null,pop=null; const hid=Object.keys(S.st).filter(k=>S.st[k].hide), tea=Object.keys(S.st).filter(k=>S.st[k].t&&!S.st[k].hide);
   $('sel').innerHTML='<span class="hint">'+(doc.student?`現在看到的是學生版${tea.length?'，有 '+tea.length+' 項只印在教師版。':'。點圖上的東西，可以設成只印在教師版。'}`:(fr?Free.hint():(k0==='func'&&!S.tan.pt?'':FigUI.HINT[k0]||'')+'點線條、點或文字，旁邊會跳出顏色和其他選項。'))+'</span>'+(hid.length?`<button class="t" data-a="show">顯示隱藏的 ${hid.length} 項</button>`:'');
   const box=$('pop'); if(!pop||!sel){box.hidden=true;box.textContent='';popKey='';return;}
   const k=[k0,sel,!!S.pos[sel],doc.bw].join(); const c=l?l.c:p.s.c;
