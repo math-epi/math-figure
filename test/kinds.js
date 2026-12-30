@@ -40,7 +40,29 @@ function axes(h,ax,o={}) {
 const co=(x,y)=>'('+niceTex(x)+','+niceTex(y)+')';
 
 /* ===== 數線：不等式解集 ===== */
+/* 範圍的聯集、交集。一段是 {a,ao,b,bo,at,bt}：端點的值、空心與否、寫法；沒有端點用 ±Infinity */
+const EPS=1e-9, joinS=L=>{ const r=[]; L.slice().sort((p,q)=>p.a-q.a||p.ao-q.ao).forEach(q=>{const p=r[r.length-1]; if(!p||q.a>p.b+EPS||Math.abs(q.a-p.b)<=EPS&&q.ao&&p.bo){r.push({...q});return;} if(q.b>p.b+EPS){p.b=q.b;p.bo=q.bo;p.bt=q.bt;}else if(Math.abs(q.b-p.b)<=EPS)p.bo=p.bo&&q.bo;}); return r; };
+const meetS=(P,Q)=>joinS(P.flatMap(p=>Q.map(q=>{ const lo=Math.abs(p.a-q.a)<=EPS||p.a===q.a?{...p,ao:p.ao||q.ao}:p.a>q.a?p:q, hi=Math.abs(p.b-q.b)<=EPS||p.b===q.b?{...p,bo:p.bo||q.bo}:p.b<q.b?p:q; return {a:lo.a,ao:lo.ao,at:lo.at,b:hi.b,bo:hi.bo,bt:hi.bt}; }).filter(r=>r.b>r.a+EPS||Math.abs(r.b-r.a)<=EPS&&!r.ao&&!r.bo)));
+const setTex=(L,x)=>L.map(r=>Math.abs(r.b-r.a)<=EPS?x+'='+r.at.tex:!r.at&&!r.bt?'\\text{所有實數}':(r.at&&r.bt?r.at.tex+(r.ao?'<':'\\le ')+x+(r.bo?'<':'\\le ')+r.bt.tex:r.at?x+(r.ao?'>':'\\ge ')+r.at.tex:x+(r.bo?'<':'\\le ')+r.bt.tex)).join('\\ \\text{或}\\ ');
+const setTxt=(L,x)=>L.map(r=>{const v=q=>q.s.trim().replace(/-/g,'−');return Math.abs(r.b-r.a)<=EPS?x+' = '+v(r.at):!r.at&&!r.bt?'所有實數':r.at&&r.bt?v(r.at)+(r.ao?' < ':' ≤ ')+x+(r.bo?' < ':' ≤ ')+v(r.bt):r.at?x+(r.ao?' > ':' ≥ ')+v(r.at):x+(r.bo?' < ':' ≤ ')+v(r.bt);}).join(' 或 ');
+/* 幾個不等式各畫一層，再標出交集。S.segs 每一段的 j 是第幾個不等式，沒有 j 就是第 0 個 */
+function layers(h,S,A,J){ const {rd,add,dot,pt,lab,errs,st}=h, {x0,x1,tl}=A, M={eqs:false,shade:true,bold:true,ans:false,...S.meet}, fr=S.segs.some(g=>/\//.test(g.a+g.b)), gap=M.eqs?(fr?1.2:.8):.45, CC=['b','g','o','p','n','k'], x=textTex(S.ax.lx)||'x', L0=x0+(S.ax.both?tl:0), R0=x1-tl*1.3; let ok=true, far=0; const sets=[], tp=M.eqs?(fr?1.02:.6):.16, top=.45+gap*(J.length-1);
+  const draw=(id,L,y,c,hd)=>L.forEach(r=>{ const one=Math.abs(r.b-r.a)<=EPS, IN=v=>v>=x0&&v<=x1, a=Math.max(isFinite(r.a)?r.a:L0,x0), b=Math.min(isFinite(r.b)?r.b:R0,x1);
+    if(!one&&b>a)add(id,[pt([a,0],0,y),pt([b,0],0,y)],{c,w:3},{tip:'stealth',tipS:!isFinite(r.a),tipE:!isFinite(r.b)});
+    if(IN(r.a))dot(id,pt([r.a,0],0,y),r.ao,{c,w:2},hd&&r.i!==undefined?{h:'a'+r.i}:{}); if(IN(r.b)&&!one)dot(id,pt([r.b,0],0,y),r.bo,{c,w:2},hd&&r.i!==undefined?{h:'b'+r.i}:{}); });
+  const rows=J.map((j,k)=>{ const y=.45+gap*k, L=[]; S.segs.forEach((g,i)=>{ if((g.j||0)!==j)return; const q=['a','b'].map(e=>g[e].trim()===''?null:{...rd('segs.'+i+'.'+e,g[e]),s:g[e]}), [p,r]=q;
+      if(errs['segs.'+i+'.a']||errs['segs.'+i+'.b'])ok=false; if(p&&r&&p.v>r.v){errs['segs.'+i+'.b']='右邊要比左邊大';ok=false;return;} if(p&&r&&p.v===r.v&&(g.ao||g.bo)){errs['segs.'+i+'.b']='兩端相同時要都包含';ok=false;return;}
+      q.forEach(e=>{if(!e)return;if(e.v<x0||e.v>x1)far=1;else{if(S.drop)add('drop',[pt([e.v,0]),pt([e.v,0],0,y)],{c:'y',w:1,d:'d'});if(S.ends)A.wantX(e.v,e.tex,1);}});
+      L.push({a:p?p.v:-Infinity,ao:p?g.ao:true,at:p,b:r?r.v:Infinity,bo:r?g.bo:true,bt:r,i}); }); sets.push(joinS(L)); return {j,y,L}; });
+  if(far)h.notes.push('有端點超出數線範圍，請到「數線樣式」加大範圍');
+  const I=ok?sets.reduce(meetS):[], vis=I.filter(r=>r.b>=x0&&r.a<=x1), cl=r=>[Math.max(isFinite(r.a)?r.a:L0,x0),Math.min(isFinite(r.b)?r.b:R0,x1)];
+  if(M.shade)vis.forEach(r=>{const [a,b]=cl(r);if(b>a)h.area('msh',[[pt([a,0]),pt([b,0]),pt([b,0],0,top+tp),pt([a,0],0,top+tp)]],{c:'r',f:'l'});});
+  rows.forEach(({j,y,L})=>{ const id='sg'+j,c=CC[j%6]; draw(id,L,y,c,1); if(M.eqs&&L.length){const w=L.map(cl).sort((p,q)=>(q[1]-q[0])-(p[1]-p[0]))[0];lab(id+'l',{tex:setTex(L,x),at:[pt([(w[0]+w[1])/2,0],0,y)],dirs:['n'],gap:.1,c:st(id,{c}).c});} });
+  if(M.bold)draw('meet',vis,0,'r');
+  if(ok&&!h.off('meet')){ if(I.length)h.info='交集：'+setTxt(I,S.ax.lx.trim()&&!S.ax.lx.includes('\\')?S.ax.lx.trim():'x'); else h.notes.push('這幾個不等式沒有交集。');
+    if(M.ans){const w=vis.length?cl(vis[0]):[x0,x1];lab('meetl',{tex:I.length?setTex(I,x):'\\text{沒有交集}',at:[pt([vis.length>1?(x0+x1)/2:(w[0]+w[1])/2,0],0,top+tp)],dirs:['n'],gap:.1,late:1,c:st('meet',{c:'r'}).c});} } }
 KIND.line=(h,S)=>{ const A=axes(h,S.ax,{line:1}), {rd,add,dot,pt,errs}=h, {x0,x1,tl}=A, H=S.high?.4:0;
+  const J=[...new Set(S.segs.map(g=>g.j||0))]; if(J.length>1){layers(h,S,A,J);A.finish();return A;}
   S.segs.forEach((g,i)=>{ const a0=g.a.trim()===''?null:rd('segs.'+i+'.a',g.a), b0=g.b.trim()===''?null:rd('segs.'+i+'.b',g.b);
     if(a0&&b0&&a0.v>b0.v){errs['segs.'+i+'.b']='右邊要比左邊大';return;}
     [a0,b0].forEach(q=>{if(q&&(q.v<x0||q.v>x1))h.notes.push('有端點超出數線範圍，請到「數線樣式」加大範圍');});
