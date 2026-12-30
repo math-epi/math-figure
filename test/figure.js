@@ -190,7 +190,9 @@ const Fig = (() => {
     const rest=F.L.filter(l=>!l.fix&&!l.note&&!pins[l.id]).sort((a,b)=>(b.first||0)-(a.first||0)||(a.late||0)-(b.late||0));
     // K.out：太長或壓到線的標籤可以改放在整張圖的上方或下方；只限曲線、直線的式子，點的標籤要留在點旁邊（只給 render.js 用，工作台的圖不變）
     let gb=null; if(K.out){gb=[1e9,1e9,-1e9,-1e9];F.P.forEach(p=>p.ghost||p.pts.forEach(q=>{const c=cm(F,q);gb=[Math.min(gb[0],c[0]),Math.min(gb[1],c[1]),Math.max(gb[2],c[0]),Math.max(gb[3],c[1])];}));if(gb[0]>=gb[2])gb=null;}
-    rest.forEach(l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
+    // own：點擠在一起的圖，標籤要離自己的點最近，不然會看錯是哪一點
+    const mine=F.L.filter(l=>l.own).map(l=>[l,cm(F,l.at[0])]), dR=(R,a)=>Math.hypot(Math.max(R[0]-a[0],0,a[0]-R[2]),Math.max(R[1]-a[1],0,a[1]-R[3]));
+    const seat=l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
       const dl=l.dirs?all.map(d=>DIR[d]):(l.inside?[0,.3,-.3]:[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]).map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);
       l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0,.15]:[0,.12,.3,.55,.8,1.1])dl.forEach((d,di)=>{
         // 標籤的邊緣（不是中心）離點固定距離
@@ -199,7 +201,8 @@ const Fig = (() => {
           :(()=>{const k=Math.min(Math.abs(ux)>1e-6?(l.w/2)/Math.abs(ux):1e9,Math.abs(uy)>1e-6?(l.ht/2)/Math.abs(uy):1e9);return [a[0]+ux*(k+g),a[1]+uy*(k+g)];})();
         let cost=di*.06+ai*.25+r*1.6+(di>=own?.6:0); const R=rect(l,c,.05);
         for(const q of rects){const o=ov(R,q);if(o)cost+=30+o*40;} for(const q of dots)if(ov(R,q))cost+=12;
-        for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2)*2;}
+        for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2)*2*(l.own?.45:1);}
+        if(l.own){cost+=r*3;const d0=dR(R,a);for(const [z,b] of mine)if(z!==l&&Math.hypot(b[0]-a[0],b[1]-a[1])>1e-6&&dR(R,b)<d0+.1)cost+=9;}
         if(gb&&l.at.length>2)cost+=8*Math.max(0,(Math.max(0,gb[0]-R[0])+Math.max(0,R[2]-gb[2]))/(gb[2]-gb[0])-.12);
         if(cost<bc-1e-9){bc=cost;best=[p,c];} });});
       if(gb&&l.at.length>2&&bc>2.2&&!l.stay&&!l.inside&&!l.box&&!l.first&&l.w>2.5*fs){ const a=cm(F,l.at[0]),lo=gb[0]+l.w/2,hi=gb[2]-l.w/2,X=lo>hi?[(gb[0]+gb[2])/2]:Array.from({length:13},(q,i)=>lo+(hi-lo)*i/12);
@@ -208,8 +211,12 @@ const Fig = (() => {
       l.at0=best[0]; let c=best[1];
       // 有範圍的標籤（文氏圖的集合名稱）太長時，移回範圍裡，再往上避開線
       if(l.box){const [p,q]=l.box.map(m=>cm(F,m)),x=l.w>q[0]-p[0]?(p[0]+q[0])/2:Math.max(p[0]+l.w/2,Math.min(q[0]-l.w/2,c[0])); if(Math.abs(x-c[0])>1e-6){const hit=y=>{const R=rect(l,[x,y],.05);return segs.some(s=>s.p.some((v,i)=>i&&hits(R,s.p[i-1],v)));};let y=c[1];while(hit(y)&&y+l.ht/2+.05<q[1])y+=.03;c=[x,y];}}
-      put(l,c); });
+      put(l,c); l.rc=rects[rects.length-1]; }; rest.forEach(seat);
+    // 都放好後，每個再重找一次更好的位置
+    if(mine.length)for(let k=0;k<3;k++)rest.forEach(l=>{rects.splice(rects.indexOf(l.rc),1);seat(l);});
     F.L=F.L.filter(l=>!l.skip);
+    // 還是離得遠的，畫一條細線連到自己的點
+    F.P=F.P.filter(p=>p.id!=='lead'); if(!((S.st||{}).lead||{}).hide)for(const [l,a] of mine){if(l.pinned||!l.c0)continue;const R=rect(l,l.c0),d=dR(R,a);if(d<.5)continue;const e=[Math.max(R[0]+.1,Math.min(R[2]-.1,a[0])),Math.max(R[1],Math.min(R[3],a[1]))],v=[e[0]-a[0],e[1]-a[1]],n=Math.hypot(...v),p=k=>({...l.at[0],ox:(l.at[0].ox||0)+v[0]/n*k,oy:(l.at[0].oy||0)+v[1]/n*k});F.P.push({id:'lead',pts:[p(.09),p(n-.05)],s:{c:'y',w:1,d:'s',...((S.st||{}).lead||{})}});}
     // 字落在斜線區裡：先在斜線上墊一塊白底，線和字再畫上去
     const HA=F.P.filter(p=>p.area&&p.s.f!=='l').map(p=>p.loops.map(l=>l.map(q=>cm(F,q))));
     const inA=(L,x,y)=>{let n=0;for(const l of L)for(let i=0,j=l.length-1;i<l.length;j=i++)if((l[i][1]>y)!==(l[j][1]>y)&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])n^=1;return n;};
