@@ -184,6 +184,8 @@ const Fig = (() => {
       if(rects.some(r=>near(rect(l,c),r,.05))){ if(!l.keep){l.skip=1;dropped++;return;} } put(l,c); }; nums.forEach(l=>place(l));
     F.dropped=dropped;
     const rest=F.L.filter(l=>!l.fix&&!l.note&&!pins[l.id]).sort((a,b)=>(b.first||0)-(a.first||0)||(a.late||0)-(b.late||0));
+    // K.out：太長或壓到線的標籤可以改放在整張圖的上方或下方；只限曲線、直線的式子，點的標籤要留在點旁邊（只給 render.js 用，工作台的圖不變）
+    let gb=null; if(K.out){gb=[1e9,1e9,-1e9,-1e9];F.P.forEach(p=>p.ghost||p.pts.forEach(q=>{const c=cm(F,q);gb=[Math.min(gb[0],c[0]),Math.min(gb[1],c[1]),Math.max(gb[2],c[0]),Math.max(gb[3],c[1])];}));if(gb[0]>=gb[2])gb=null;}
     rest.forEach(l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
       const dl=l.dirs?all.map(d=>DIR[d]):(l.inside?[0,.3,-.3]:[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]).map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);
       l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0,.15]:[0,.12,.3,.55,.8,1.1])dl.forEach((d,di)=>{
@@ -194,7 +196,11 @@ const Fig = (() => {
         let cost=di*.06+ai*.25+r*1.6+(di>=own?.6:0); const R=rect(l,c,.05);
         for(const q of rects){const o=ov(R,q);if(o)cost+=30+o*40;} for(const q of dots)if(ov(R,q))cost+=12;
         for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2)*2;}
+        if(gb&&l.at.length>2)cost+=8*Math.max(0,(Math.max(0,gb[0]-R[0])+Math.max(0,R[2]-gb[2]))/(gb[2]-gb[0])-.12);
         if(cost<bc-1e-9){bc=cost;best=[p,c];} });});
+      if(gb&&l.at.length>2&&bc>2.2&&!l.stay&&!l.inside&&!l.box&&!l.first&&l.w>2.5*fs){ const a=cm(F,l.at[0]),lo=gb[0]+l.w/2,hi=gb[2]-l.w/2,X=lo>hi?[(gb[0]+gb[2])/2]:Array.from({length:13},(q,i)=>lo+(hi-lo)*i/12);
+        for(const up of [1,0])for(let k=0;k<8;k++)for(const x of X){const c=[x,up?gb[3]+.12+far+l.ht/2+k*.25*fs:gb[1]-.12-far-l.ht/2-k*.25*fs],R=rect(l,c,.05);let cost=1.6+(up?0:.3)+k*.12+Math.abs(x-a[0])/(gb[2]-gb[0])*.8;
+          for(const q of rects){const o=ov(R,q);if(o)cost+=30+o*40;} for(const q of dots)if(ov(R,q))cost+=12; if(cost<bc-1e-9){bc=cost;best=[l.at[0],c];}} }
       l.at0=best[0]; let c=best[1];
       // 有範圍的標籤（文氏圖的集合名稱）太長時，移回範圍裡，再往上避開線
       if(l.box){const [p,q]=l.box.map(m=>cm(F,m)),x=l.w>q[0]-p[0]?(p[0]+q[0])/2:Math.max(p[0]+l.w/2,Math.min(q[0]-l.w/2,c[0])); if(Math.abs(x-c[0])>1e-6){const hit=y=>{const R=rect(l,[x,y],.05);return segs.some(s=>s.p.some((v,i)=>i&&hits(R,s.p[i-1],v)));};let y=c[1];while(hit(y)&&y+l.ht/2+.05<q[1])y+=.03;c=[x,y];}}
