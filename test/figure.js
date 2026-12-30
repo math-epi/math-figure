@@ -168,6 +168,8 @@ const Fig = (() => {
     const ov=(a,b)=>{const x=Math.min(a[2],b[2])-Math.max(a[0],b[0]),y=Math.min(a[3],b[3])-Math.max(a[1],b[1]);return x>0&&y>0?x*y:0;};
     const near=(a,b,g)=>ov([a[0]-g,a[1]-g,a[2]+g,a[3]+g],b)>0;
     F.L.forEach(l=>{const m=measure(l.tex);l.w=m.w*fs;l.h0=(m.h+m.d)*fs;l.ht=l.h0+(/\\[dt]?frac/.test(l.tex)?.45*fs:0);/* 考卷的數學字型 STIX Two 分數比畫面高約 .45 字，先留空間；h0 是畫面上的高 */});
+    // 一整排的字（常態曲線的 μ±σ、統計圖的項目、三視圖的名稱）放大後會疊在一起：整排一起縮小（只給 render.js 用）
+    if(K.out)for(const f of [l=>(S.sig!==undefined||S.w!==undefined&&S.vals!==undefined)&&l.fix&&l.num==='x',l=>/^b\d+$/.test(l.id)&&l.dirs&&l.dirs[0]==='s',l=>/^v[tfr]l$/.test(l.id)]){ const A=F.L.filter(f).map(l=>[cm(F,l.at[0])[0],l]).sort((a,b)=>a[0]-b[0]); let z=1; A.forEach(([x,l],i)=>{if(i)z=Math.min(z,(x-A[i-1][0])/((l.w+A[i-1][1].w)/2+.16*fs+.1));}); if(z<1&&z>0){z=Math.max(z,.5);A.forEach(([,l])=>{l.fz=z;l.w*=z;l.h0*=z;l.ht*=z;});} }
     const pins=S.pos||{};
     const put=(l,c)=>{const a=cm(F,l.at0);l.c0=c;l.off=[c[0]-a[0],c[1]-a[1]];rects.push(rect(l,c));};
     // 拖過的先放，其他標籤會讓開
@@ -191,6 +193,7 @@ const Fig = (() => {
     // K.out：太長或壓到線的標籤可以改放在整張圖的上方或下方；只限曲線、直線的式子，點的標籤要留在點旁邊（只給 render.js 用，工作台的圖不變）
     let gb=null; if(K.out){gb=[1e9,1e9,-1e9,-1e9];F.P.forEach(p=>p.ghost||p.pts.forEach(q=>{const c=cm(F,q);gb=[Math.min(gb[0],c[0]),Math.min(gb[1],c[1]),Math.max(gb[2],c[0]),Math.max(gb[3],c[1])];}));if(gb[0]>=gb[2])gb=null;}
     // own：點擠在一起的圖，標籤要離自己的點最近，不然會看錯是哪一點
+    if(K.out&&S.foci!==undefined)F.L.forEach(l=>{if(l.dirs&&l.at.length===1&&/l$/.test(l.id)&&l.id!=='radl'&&l.id!=='dirl'&&l.id!=='curvel')l.own=1;});
     const mine=F.L.filter(l=>l.own).map(l=>[l,cm(F,l.at[0])]), dR=(R,a)=>Math.hypot(Math.max(R[0]-a[0],0,a[0]-R[2]),Math.max(R[1]-a[1],0,a[1]-R[3]));
     const seat=l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
       const dl=l.dirs?all.map(d=>DIR[d]):(l.inside?[0,.3,-.3]:[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]).map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);

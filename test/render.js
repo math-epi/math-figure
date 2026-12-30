@@ -83,7 +83,7 @@ function render(data,opt={}){
   const b=F.b, w=(b[2]-b[0])*s, h=(b[3]-b[1])*s, W=Math.ceil(w-.01), H=Math.ceil(h-.01), dx=(W-w)/2-b[0]*s, dy=(H-h)/2+b[3]*s, ink=O.ink||'#000000';
   const css=(c,l)=>{const C=c==='k'?ink:O.bw?(c==='y'?'#666666':ink):Fig.hex(c);return l?(O.bw||c==='y'?'#c4c4c4':Fig.mix(C,'#ffffff',.65)):C;};
   const body=paint(F,{s,X:v=>(dx+v*s).toFixed(2),Y:v=>(dy-v*s).toFixed(2),css,line,mark,bg:cut?'none':O.bg,alpha:cut||!!O.ink||O.bg!=='#fff',bw:O.bw,pre:'mf'+(++uid)+'-',rect:[0,0,W,H]});
-  const f=F.fs*Fig.PT*s, labels=F.L.map(l=>{const m=ms(l.tex);return {id:l.id,tex:l.tex,x:dx+l.c0[0]*s,y:dy-l.c0[1]*s,w:l.w*s,h:l.h0*s,left:dx+(l.c0[0]-l.w/2)*s-(m.ox||0)*f,top:dy-(l.c0[1]+l.h0/2)*s-(m.oy||0)*f,size:f,color:css(l.c)};});
+  const f=F.fs*Fig.PT*s, labels=F.L.map(l=>{const m=ms(l.tex),fz=f*(l.fz||1);return {id:l.id,tex:l.tex,x:dx+l.c0[0]*s,y:dy-l.c0[1]*s,w:l.w*s,h:l.h0*s,left:dx+(l.c0[0]-l.w/2)*s-(m.ox||0)*fz,top:dy-(l.c0[1]+l.h0/2)*s-(m.oy||0)*fz,size:fz,color:css(l.c)};});
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${cut||O.bg==='#fff'&&!opt.bg?'':`<rect width="${W}" height="${H}" fill="${esc(O.bg)}"/>`}${body}</svg>`;
   return {svg,labels,width:W,height:H,fontSize:f,scale:s,title:TITLE[key(kind,S)],errors:Object.values(F.errs).filter(Boolean),dropped:F.dropped,
     get html(){return `<div class="mfig" style="width:${W}px;height:${H}px"><style>${CSS}</style>${svg}${labels.map(l=>`<span style="font-size:${l.size.toFixed(2)}px;transform:translate(${l.left.toFixed(2)}px,${l.top.toFixed(2)}px);color:${l.color}">${html(l.tex,O.macros)}</span>`).join('')}</div>`;}};
