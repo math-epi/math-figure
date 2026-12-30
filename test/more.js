@@ -28,7 +28,7 @@ KIND.globe=(h,S)=>{ const {rd,pt,lab,dot,st}=h, u=S.size/2.1, a=S.az*D, e=S.el*D
   const X={N:[0,0,1],S:[0,0,-1],O:[0,0,0]};
   if(S.axis){ const c=Math.cos(e),t=1.3, top=S.el>=0; const seg3=(z0,z1,d)=>Math.abs(z1-z0)*Math.abs(c)>1e-3&&h.add('axs',[pt([0,z0*c]),pt([0,z1*c])],{w:1,d:d?'d':'s'}); // 靠近我們的極點在球面上看得到，另一頭要穿出球的輪廓才看得到
     const out=Math.min(t,1/Math.max(.01,Math.abs(c))); if(top){seg3(1,t);seg3(-1,1,1);seg3(-out,-1,1);seg3(-t,-out);}else{seg3(-t,-1);seg3(-1,1,1);seg3(1,out,1);seg3(out,t);} }
-  if(S.pole){ for(const k of ['N','S']){if(!vis(X[k])&&S.back==='none')continue;dot(k,pt(P(X[k])),!vis(X[k]),{w:2});lab('n:'+k,{tex:S.lf==='zh'?(k==='N'?'\\text{北極 }N':'\\text{南極 }S'):k,at:[pt(P(X[k]))],dirs:k==='N'?['ne','nw','e','w']:['se','sw','e','w'],gap:.12});} }
+  if(S.pole){ for(const k of ['N','S']){if(!vis(X[k])&&S.back==='none')continue;dot(k,pt(P(X[k])),!vis(X[k]),{w:2});lab('n:'+k,{tex:S.lf==='zh'?(k==='N'?'\\text{北極}\\ N':'\\text{南極}\\ S'):k,at:[pt(P(X[k]))],dirs:k==='N'?['ne','nw','e','w']:['se','sw','e','w'],gap:.12});} }
   let needO=S.ctr; const eqp={};
   S.pts.forEach((q,i)=>{ const l=V(q.lo,180,'pts.'+i+'.lo')*(q.ld==='W'?-1:1),b=V(q.la,90,'pts.'+i+'.la')*(q.bd==='S'?-1:1),p=pos3(l,b),n=q.n.trim(); if(n)X[n]=p; q.g===undefined||q.g?0:0;
     if(q.g){merid('gm'+i,l,{c:'r',w:1});if(Math.abs(b)>1e-9&&Math.abs(b)<90)paral('gl'+i,b,{c:'b',w:1});}

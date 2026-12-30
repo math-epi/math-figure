@@ -91,12 +91,15 @@ const Fig = (() => {
 
   /* ---------- 老師打的標籤文字 → TeX ---------- */
   const GR = 'alpha|beta|gamma|theta|phi|pi|omega|lambda|mu|sigma|Delta';
+  // 中文旁邊的空格放在 \text 外面，編 PDF 時才不會被吃掉
+  const HAN='\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef';
+  const spTex=s=>s.replace(/\\text\{([^{}]*)\}/g,(m,t)=>{if(!new RegExp('['+HAN+']').test(t)||!t.trim())return m;const b=/^\s/.test(t),e=/\s$/.test(t);return (b?'\\ ':'')+'\\text{'+t.trim().replace(new RegExp('(['+HAN+'])\\s+(?=['+HAN+'])','g'),'$1}\\ \\text{')+'}'+(e?'\\ ':'');});
   function textTex(s) {
     s=String(s).trim(); if(!s)return '';
-    if(s.includes('\\')){ return s; }
+    if(s.includes('\\'))return spTex(s);
     s=s.replace(/[Ａ-Ｚａ-ｚ０-９＋－＝／＾＿＜＞]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[−–]/g,'-').replace(/[{}#%&$~]/g,c=>c==='~'?' ':'\\'+c);
     const CJ='[\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef\\u3000-\\u30ff]+';
-    return s.split(new RegExp('('+CJ+')')).map((t,i)=>i%2?'\\text{'+t+'}':(i&&/^ +\S/.test(t)?'\\ ':'')+mathTex(t.trim())+(/\S +$/.test(t)?'\\ ':'')).join('');
+    return s.split(new RegExp('('+CJ+')')).map((t,i)=>i%2?'\\text{'+t+'}':(i&&/^ +\S/.test(t)?'\\ ':'')+mathTex(t.trim())+(/\S +$/.test(t)||i&&/^ +$/.test(t)?'\\ ':'')).join('');
   }
   const SYM={'∩':'\\cap','∪':'\\cup','⊂':'\\subset','⊆':'\\subseteq','∈':'\\in','∉':'\\notin','∅':'\\varnothing','×':'\\times','÷':'\\div','±':'\\pm','⊥':'\\perp','≈':'\\approx','∞':'\\infty','→':'\\to'};
   function mathTex(t) {
