@@ -308,3 +308,61 @@ const TN={ trans:[[/^p\d/,'平行線'],[/^pn/,'直線名稱'],[/^[mn]n$/,'截線
 const grp=(id,F,isLab)=>{const n=x=>x.replace(/\d+/g,'#'),L=[...new Set((isLab?F.L:F.P).filter(x=>!x.ghost).map(x=>x.id))].filter(x=>/\d/.test(id)?n(x)===n(id):0);return L.length>1?L:[];};
 for(const k in TN)FigUI.EXT[k]={name:id=>(TN[k].find(q=>q[0].test(id))||[])[1]||null,extra:()=>'',group:grp,txt:()=>false};
 }
+
+/* ================================================================
+   三平面的關係：三元一次聯立方程式的八種情形
+   ================================================================ */
+{
+const {KIND}=Fig, {uni,sub,len,mid,view3,planeEq}=Fig._k, {row,seg,chk,inp,mi,err,note,fs,rng,size}=FigUI.H, {textTex,niceTex,nice}=Fig, D=Math.PI/180;
+const A=(p,q,k=1)=>p.map((v,i)=>v+q[i]*k), dt=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2], cr=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]], ln=p=>Math.hypot(...p), mul=(p,k)=>p.map(v=>v*k), un=p=>mul(p,1/ln(p));
+// 每一種：名稱、解的情形、小圖示（側面看的樣子）、平面 [中心, 半邊, 半邊, 是第幾個方程式]
+const HZ=(z,w,a=2.1,b=1.75)=>[[0,0,z],[a,0,0],[0,b,0],w], TL=(x,z,t,l,w)=>[[x,0,z],[l*Math.cos(t*D),0,l*Math.sin(t*D)],[0,1.75,0],w];
+const PR=[[0,-.56,0],[-.485,.28,60],[.485,.28,-60]].map(([x,z,t],i)=>TL(x,z,t,2,[i]));
+const REL={
+ same:['三平面重合','無限多組解','M4 13H40',[HZ(0,[0,1,2])]],
+ two:['兩平面重合，與第三平面平行','無解','M4 8H40M4 5.5H40M4 19H40',[HZ(-.8,[2]),HZ(.8,[0,1])]],
+ twox:['兩平面重合，與第三平面交於一線','無限多組解','M4 12H40M4 14.5H40M14 23L30 3',[HZ(0,[0,1]),TL(-.55,0,62,1.9,[2])]],
+ par:['三平面互相平行','無解','M4 5H40M4 13H40M4 21H40',[HZ(-1.25,[2]),HZ(0,[1]),HZ(1.25,[0])]],
+ parx:['兩平面平行，與第三平面各交於一線','無解','M4 8H40M4 18H40M12 24L32 2',[HZ(.8,[0]),HZ(-.8,[1]),TL(0,0,62,2,[2])]],
+ line:['三平面交於一線','無限多組解','M4 13H40M13 24L31 2M13 2L31 24',[TL(0,0,0,2.1,[0]),TL(0,0,60,2,[1]),TL(0,0,-60,2,[2])]],
+ prism:['三平面兩兩交於一線，三線平行','無解','M5 20H39M10 25L27 1M34 25L17 1',PR],
+ point:['三平面交於一點','恰有一組解','M4 17L24 23L40 15L20 9ZM22 1V25',[HZ(0,[0],1.8,1.8),[[0,0,0],[1.8,0,0],[0,0,1.6],[1]],[[0,0,0],[0,1.8,0],[0,0,1.6],[2]]]] };
+// 三個方程式是哪一種；回傳種類和第幾個方程式畫在哪個位置
+const judge=g=>{ const n=g.map(q=>un(q.n)), d=g.map(q=>q.d/ln(q.n)), P=[[0,1,2],[0,2,1],[1,2,0]].map(([i,j,k])=>{const c=dt(n[i],n[j]),par=ln(cr(n[i],n[j]))<1e-9;return {i,j,k,par,same:par&&Math.abs(d[i]-Math.sign(c)*d[j])<1e-9*(1+Math.abs(d[i]))};}), pp=P.filter(q=>q.par), ss=P.filter(q=>q.same);
+  if(pp.length===3){if(ss.length===3)return {t:'same',m:[0,1,2]};if(ss.length)return {t:'two',m:[ss[0].i,ss[0].j,ss[0].k]};const o=[0,1,2].map(i=>[i,Math.sign(dt(n[0],n[i]))*d[i]]).sort((a,b)=>b[1]-a[1]).map(q=>q[0]);return {t:'par',m:o};}
+  if(pp.length){const q=pp[0];return {t:q.same?'twox':'parx',m:[q.i,q.j,q.k]};}
+  const det=dt(n[0],cr(n[1],n[2])), num=A(A(mul(cr(n[1],n[2]),d[0]),cr(n[2],n[0]),d[1]),cr(n[0],n[1]),d[2]); if(Math.abs(det)>1e-9)return {t:'point',m:[0,1,2],x:mul(num,1/det)};
+  return {t:ln(num)<1e-9*(1+Math.max(...d.map(Math.abs)))?'line':'prism',m:[0,1,2]}; };
+KIND.tri3=(h,S)=>{ const {add,area,pt,lab,dot,st,errs}=h, u=S.size/5.6, V=view3(S,1), W=V.proj, q=p=>{const c=W(p);return pt(c);}, vw=V.view; let t=REL[S.rt]?S.rt:'point', m=[0,1,2], x=null;
+  if(S.by==='eq'){const g=S.eqs.map((e,i)=>{try{return planeEq(e);}catch(z){errs['eqs.'+i]=z.message;return null;}});if(g.every(Boolean)){const r=judge(g);t=r.t;m=r.m;x=r.x;}}
+  const [nm,sol,,Q0]=REL[t], CL='bog', PL=Q0.map(([c,a,b,w])=>{const n=un(cr(a,b));return {c,a,b,n,d:dt(n,c),pts:[A(A(c,a,-1),b,-1),A(A(c,a),b,-1),A(A(c,a),b),A(A(c,a,-1),b)],w:w.map(i=>m[i]).sort(),k:m[w[0]]};});
+  // 前後順序：沿著其他平面切開，由遠到近塗
+  const cut=(P,g)=>{const f=[],b=[];P.forEach((p,i)=>{const r=P[(i+1)%P.length],s=dt(g.n,p)-g.d,e=dt(g.n,r)-g.d;if(s>=-1e-9)f.push(p);if(s<=1e-9)b.push(p);if(s*e<0&&Math.abs(s)>1e-9&&Math.abs(e)>1e-9){const y=A(p,A(r,p,-1),s/(s-e));f.push(y);b.push(y);}});return [f,b];};
+  const paint=L=>{ if(!L.length)return; const [N,...R]=L,F=[],B=[]; R.forEach(z=>{const [f,b]=cut(z.P,N.g),big=P=>P.length>2&&P.some(p=>Math.abs(dt(N.g.n,p)-N.g.d)>1e-6);if(big(f))F.push({...z,P:f});if(big(b))B.push({...z,P:b});}); const s=dt(N.g.n,vw)>0; paint(s?B:F);
+    const c=mul(N.P.reduce((a,p)=>A(a,p)),1/N.P.length); if(S.fill)area('pf'+N.g.k,[N.P.map(p=>{const v=A(p,c,-1),l=ln(v)||1;return q(A(c,v,1+(N.P===N.g.pts?0:.012/l)));})],{c:CL[N.g.k],f:'l'},{solid:1}); paint(s?F:B); };
+  paint(PL.map(g=>({g,P:g.pts})));
+  const inn=(p,g)=>{const v=A(p,g.c,-1);return Math.abs(dt(v,g.a))/dt(g.a,g.a)<1-1e-7&&Math.abs(dt(v,g.b))/dt(g.b,g.b)<1-1e-7;}, hid=(p,skip)=>PL.some(g=>{if(skip.includes(g))return false;const k=dt(g.n,vw);if(Math.abs(k)<1e-9)return false;const s=(g.d-dt(g.n,p))/k;return s>1e-6&&inn(A(p,vw,s),g);});
+  const line=(id,a,b,d,skip)=>{const v=A(b,a,-1),N=160,at=z=>A(a,v,z),H=z=>hid(at(z),skip);let z0=0,s=H(.5/N);const out=(z1,k)=>{if(z1-z0>1e-4)add(id,[q(at(z0)),q(at(z1))],k?{...d,d:'d'}:d,{round:1});z0=z1;};for(let i=1;i<N;i++){const k=H((i+.5)/N);if(k!==s){let lo=(i-.5)/N,hi=(i+.5)/N;for(let j=0;j<20;j++){const c=(lo+hi)/2;if(H(c)===s)lo=c;else hi=c;}out(lo,s);s=k;}}out(1,s);};
+  PL.forEach(g=>g.pts.forEach((p,i)=>line('pe'+g.k,p,g.pts[(i+1)%4],{c:CL[g.k],w:2},[g])));
+  // 交線
+  const X=[]; PL.forEach((g,i)=>PL.slice(i+1).forEach(k=>{const v=cr(g.n,k.n),mm=dt(v,v);if(mm<1e-9)return;const p=mul(A(mul(cr(k.n,v),g.d),cr(v,g.n),k.d),1/mm);let lo=-1e9,hi=1e9;[g,k].forEach(z=>[z.a,z.b].forEach(e=>{const l=dt(e,e),s=dt(v,e)/l,c=dt(A(p,z.c,-1),e)/l;if(Math.abs(s)<1e-9)return;const y=[(-1-c)/s,(1-c)/s].sort((a,b)=>a-b);lo=Math.max(lo,y[0]);hi=Math.min(hi,y[1]);}));if(hi-lo<1e-6)return;const a=A(p,v,lo),b=A(p,v,hi);const s=X.find(z=>ln(A(z.a,a,-1))+ln(A(z.b,b,-1))<1e-6||ln(A(z.a,b,-1))+ln(A(z.b,a,-1))<1e-6);if(s)s.g.push(g,k);else X.push({a,b,g:[g,k]});}));
+  if(S.cr)X.forEach((l,i)=>line('px'+i,l.a,l.b,{c:'r',w:3},l.g));
+  // 平面名稱放在看得到的角落裡面
+  if(S.nmon){ const seg2=(a,b,c,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;}, E=PL.flatMap(g=>g.pts.map((p,i)=>[W(p),W(g.pts[(i+1)%4])])), Z=(S.fs||12)/12;
+    PL.forEach(g=>{ const N=g.w.map(i=>textTex(S.nm[i]||'')).filter(Boolean); if(!N.length)return; const hw=((t==='prism'?.26:.27)+.5*(N.length-1))*Z/u, hh=(t==='prism'?.195:.23)*Z/u; let best=null;
+      for(let i=1;i<40;i++)for(let j=1;j<40;j++){const y=i/20-1,z=j/20-1,p=A(A(g.c,g.a,y),g.b,z),C=W(p),R=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(o=>[C[0]+o[0],C[1]+o[1]]); let c=0;
+        for(const [a,b] of [...E,...X.map(l=>[W(l.a),W(l.b)])]){if(R.some((r,k)=>seg2(r,R[(k+1)%4],a,b)))c+=3;} if(hid(p,[g]))c+=9; c-=C[0]*.25+Math.max(Math.abs(y),Math.abs(z))*.5+Math.min(Math.abs(y),Math.abs(z))*.5; if(!best||c<best[0])best=[c,C];}
+      lab('pn'+g.k,{tex:N.join('='),at:[pt(best[1])],dirs:['c'],stay:1,first:1,c:st('pe'+g.k,{c:CL[g.k]}).c}); }); }
+  if(S.ln&&S.cr&&t!=='point'){const N=String(S.lnm).split(/[,，、]/).map(z=>z.trim());X.forEach((l,i)=>{const n=X.length===1?(N[0]||'').replace(/_1$/,''):N[i];if(!n)return;const [a,b]=W(l.a)[1]<W(l.b)[1]?[l.a,l.b]:[l.b,l.a];lab('pl'+i,{tex:textTex(n),at:[.5,.36,.64,.22,.78,.1,.9].map(k=>q(A(a,A(b,a,-1),k))),ang:(()=>{const v=sub(W(b),W(a)),w=[-v[1],v[0]];return Math.atan2(w[1],w[0])+(w[1]<0?Math.PI:0);})(),inside:1,gap:.07,first:1,c:st('px'+i,{c:'r'}).c});});}
+  if(t==='point'&&S.pt){dot('P',q([0,0,0]),false,{w:2});lab('P',{tex:textTex(S.pn)+(x&&S.pco?'('+x.map(v=>niceTex(Math.abs(v)<1e-9?0:v)).join(',')+')':''),at:[q([0,0,0]),...(x&&S.pco?[[-1,1],[1,1],[-1,-1],[1,-1]].map(d=>pt(W([0,0,0]),d[0]*S.size*.31,d[1]*S.size*.17)):[])],...(x&&S.pco?{own:1}:{}),dirs:['ne','nw','se','sw','e','w']});}
+  return {unit:[u,u],proj:p=>[p[0]*u,p[1]*u],info:nm+'：'+sol+(x?'（'+x.map(v=>nice(Math.abs(v)<1e-9?0:v)).join(', ')+'）':'')}; };
+Object.assign(FigUI.MORE,{tri3:()=>({pos:{},txt:{},st:{},fs:12,size:7,by:'pick',rt:'point',eqs:['x+y+z=6','x-y+z=2','2x+y-z=1'],nm:['E_1','E_2','E_3'],nmon:true,fill:true,cr:true,ln:false,lnm:'L_1, L_2, L_3',pt:true,pn:'P',pco:false,az:40,el:22})});
+const ic=d=>`<svg viewBox="0 0 44 26" style="width:44px;height:26px;display:block;margin:0 auto 2px" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${d}"/></svg>`;
+FigUI.REL3=REL;
+FigUI.PANEL.tri3=S=>fs('哪一種關係',row('用',seg('by',[['pick','直接選'],['eq','填方程式']],'用什麼決定'))+(S.by==='eq'?[0,1,2].map(i=>row('第 '+(i+1)+' 個',inp('eqs.'+i,'w','例如 x+2y+3z=6'))+err('eqs.'+i)).join('')+note('會自動判斷是哪一種，寫在圖的下方。圖是示意圖，不是照比例畫。'):seg('rt',Object.keys(REL).map(k=>[k,ic(REL[k][2])+REL[k][0]]),'哪一種關係').replace('class="seg"','class="seg rel"')))
+  +fs('標示',chk('nmon','平面名稱')+row('三個平面',mi('nm.0','s')+mi('nm.1','s')+mi('nm.2','s'))+chk('fill','塗色')+chk('cr','畫出交線')+chk('ln','交線名稱')+(S.ln?row('交線名稱',inp('lnm','w'))+note('用逗號隔開。只有一條交線時，寫成 L。'):'')+chk('pt','交點')+row('交點名稱',mi('pn','s'))+(S.by==='eq'?chk('pco','寫交點坐標'):''))
+  +fs('視角',row('左右轉',rng('az',0,360,1,'左右轉'))+row('上下看',rng('el',-85,85,1,'上下看'))+note('也可以直接在圖上空白處拖。')+'<button class="p" data-act="view">回到原本視角</button>')+size();
+FigUI.HINT.tri3='在空白處拖曳可以轉視角。';
+const NM=[[/^pf|^pe/,'平面'],[/^px/,'交線'],[/^pl/,'交線名稱'],[/^pn/,'平面名稱'],[/^P/,'交點']];
+FigUI.EXT.tri3={name:id=>id==='lead'?'引線':(NM.find(q=>q[0].test(id))||[])[1]||null,extra:()=>'',group:(id,F,isLab)=>{const n=x=>x.replace(/\d+/g,'#'),L=[...new Set((isLab?F.L:F.P).map(x=>x.id))].filter(x=>/\d/.test(id)&&n(x)===n(id));return L.length>1?L:[];},txt:()=>false};
+}

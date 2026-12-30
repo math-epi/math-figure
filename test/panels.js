@@ -79,7 +79,7 @@ const CAT=[['自己畫',[['自由畫圖','free']]],
  ['角度與測量',[['平行線與截線','trans:cut'],['平行線截線段','trans:prop'],['廣義角','unit:gen'],['單位圓','unit:cir'],['仰角','sight:one'],['兩次仰角','sight:two'],['俯角','sight:down']]],
  ['曲線與區域',[['自己輸入方程式','eq'],['圓','conic:circle'],['橢圓','conic:ellipse'],['拋物線','conic:para'],['雙曲線','conic:hyper'],['不等式區域','region']]],
  ['立體圖形',[['正四面體','poly:tetra'],['正六面體（正方體）','poly:cube'],['正八面體','poly:octa'],['四面體','solid'],['長方體','poly:box'],['角錐','poly:pyr'],['角柱','poly:pri'],['圓柱','round:cyl'],['圓錐','round:cone'],['圓台','round:frus'],['球','round:ball']]],
- ['空間坐標與平面',[['空間坐標','space:pts'],['空間中的平面','space:pl'],['三垂線定理','pl3:perp'],['兩面角','pl3:dih'],['直線與平面的夾角','pl3:inc']]],
+ ['空間坐標與平面',[['空間坐標','space:pts'],['空間中的平面','space:pl'],['三平面的關係','tri3'],['三垂線定理','pl3:perp'],['兩面角','pl3:dih'],['直線與平面的夾角','pl3:inc']]],
  ['展開圖與三視圖',[['正方體展開','net:cube'],['長方體展開','net:box'],['角柱展開','net:pri'],['角錐展開','net:pyr'],['圓柱展開','net:cyl'],['圓錐展開','net:cone'],['積木與三視圖','cubes']]],
  ['球面與透視',[['經線、緯線','globe'],['一點透視','persp:one'],['兩點透視','persp:two'],['鐵軌','persp:rail'],['電線桿','persp:pole'],['地磚','persp:floor']]],
  ['統計與機率',[['長條圖','bar'],['折線圖','lchart'],['圓餅圖','pie'],['直方圖','hist'],['散布圖','scat'],['盒狀圖','box'],['常態曲線','norm'],['樹狀圖','tree'],['文氏圖','venn']]]];

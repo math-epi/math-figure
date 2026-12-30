@@ -30,7 +30,7 @@ function paint(F,v){ const {s,X,Y,css,line=1,mark=line,bg='#fff',alpha,each}=v, 
     if(p.ghost){each&&each(p);return;}
     if(!(p.dot&&p.open)&&rings)flush();
     if(p.area){ const d=p.loops.map(l=>'M'+l.map(m=>{const q=Fig.cm(F,m);return X(q[0])+' '+Y(q[1]);}).join('L')+'Z').join('');
-      if(p.s.f==='l')o+=`<path d="${d}" fill-rule="evenodd" ${alpha?`fill="${css(p.s.c)}" fill-opacity="${p.s.c==='k'?.14:.22}"`:`fill="${v.bw||p.s.c==='k'?'#dbdbdb':Fig.mix(Fig.hex(p.s.c),'#ffffff',.78)}"`}/>`;
+      if(p.s.f==='l')o+=`<path d="${d}" fill-rule="evenodd" ${alpha&&!p.solid?`fill="${css(p.s.c)}" fill-opacity="${p.s.c==='k'?.14:.22}"`:`fill="${v.bw||p.s.c==='k'?'#dbdbdb':Fig.mix(Fig.hex(p.s.c),'#ffffff',.78)}"`}/>`;
       else{ let q='';for(const g of Fig.hatch(F,p))for(let k=g.k0;k<=g.k1;k++)q+=`M${X(g.x0)} ${Y(g.y0+k*Fig.HD)}L${X(g.x1)} ${Y(g.y1+k*Fig.HD)}`;
         o+=`<clipPath id="${pre}${pi}"><path d="${d}" clip-rule="evenodd"/></clipPath><path d="${q}" clip-path="url(#${pre}${pi})" stroke="${css(p.s.c)}" stroke-width="${.2*PX*line}" fill="none"/>`; }
       each&&each(p,{d}); return; }
