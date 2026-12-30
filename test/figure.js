@@ -173,7 +173,11 @@ const Fig = (() => {
     // 拖過的先放，其他標籤會讓開
     F.L.filter(l=>pins[l.id]||l.note).forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0),q=!l.note&&pins[l.id]||[0,0];l.pinned=1;put(l,[a[0]+q[0],a[1]+q[1]]);});
     // 數字：一定要的先放，擠不下的省略
-    const nums=F.L.filter(l=>l.fix).sort((a,b)=>(b.keep||0)-(a.keep||0)); let dropped=0;
+    // 字放大後軸上的數字太擠：固定間隔省略，不要有的留有的不留（只給 render.js 用）
+    if(K.out)for(const k of ['x','y']){const i=k==='x'?0:1,A=F.L.filter(l=>l.fix&&!l.keep&&l.num===k&&!pins[l.id]).sort((a,b)=>a.at[0].m[i]-b.at[0].m[i]);if(A.length<3)continue;
+      const C=A.map(l=>cm(F,l.at[0])[i]),gap=Math.min(...C.slice(1).map((v,j)=>v-C[j])),need=Math.max(...A.map(l=>i?l.h0:l.w))+(i?.12:.3)*fs; if(gap<=0||gap>=need)continue; const V=A.map(l=>l.at[0].m[i]),d=Math.min(...V.slice(1).map((v,j)=>v-V[j])),n=[2,5,10,20,50,100].find(n=>n*gap>=need)||100;
+      A.forEach((l,j)=>{const q=V[j]/d;if(Math.abs(q-Math.round(q))<1e-6?Math.round(q)%n:j%n)l.skip=1;});}
+    const nums=F.L.filter(l=>l.fix&&!l.skip).sort((a,b)=>(b.keep||0)-(a.keep||0)); let dropped=0;
     const place=(l,last)=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-far-l.w/2,a[1]]:[a[0],a[1]-.19-far-l.ht/2];
       // 被曲線或虛線壓到時，換到旁邊或軸的另一側
       const over=q=>{const R=rect(l,q,.05);let v=0;for(const s of segs)for(let i=1;i<s.p.length;i++)v+=hits(R,s.p[i-1],s.p[i]);return v;};

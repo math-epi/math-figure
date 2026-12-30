@@ -299,7 +299,7 @@ function solid3(h,S,V,F,o) { const {add,pt,lab,dot,st,errs}=h, base=Object.keys(
   const EV=E.map(e=>[e,vis(V[e[0]],V[e[1]])]); EV.filter(e=>!e[1]).forEach(e=>edge(...e));
   const extra=[]; o&&o({W,f,E,vis,q,cen,unit,rad,onF,extra});
   EV.filter(e=>e[1]).forEach(e=>edge(...e));
-  const pc=W.proj(cen); base.concat(extra).forEach(k=>{const p=W.proj(V[k]);if(S.st['n:'+k]&&h.off('n:'+k))return;lab('n:'+k,{tex:textTex(k),at:[q(k)],ang:Math.atan2(p[1]-pc[1],p[0]-pc[0])});});
+  const pc=W.proj(cen); base.concat(extra).forEach(k=>{const p=W.proj(V[k]);if(S.st['n:'+k]&&h.off('n:'+k))return;lab('n:'+k,{tex:textTex(k),at:[q(k)],ang:Math.atan2(p[1]-pc[1],p[0]-pc[0]),...S.pt==='octa'&&'AC'.includes(k)&&{dirs:p[0]<pc[0]?['w','sw','nw','s','n','ne','se','e']:['e','ne','se','n','s','nw','sw','w'],gap:.07}});});
   const R=unit*rad+.55; return {...W,box:[pc[0]-R,pc[1]-R,pc[0]+R,pc[1]+R],names:V,used:Object.keys(V)}; }
 /* 四面體（底面正三角形） */
 KIND.solid=(h,S)=>{ const {rd,add,pt,lab,st}=h, a=rd('a',S.a,POS),H=rd('h',S.h,POS),R=a.v/Math.sqrt(3), V={A:[R,0,0],B:[-R/2,a.v/2,0],C:[-R/2,-a.v/2,0],V:[0,0,H.v]}, F=[['A','B','C'],['V','A','B'],['V','B','C'],['V','C','A']];
@@ -310,11 +310,14 @@ KIND.solid=(h,S)=>{ const {rd,add,pt,lab,st}=h, a=rd('a',S.a,POS),H=rd('h',S.h,P
 /* 正方體、長方體、角錐、角柱，加連線、截面、兩面角 */
 KIND.poly=(h,S)=>{ const {rd,add,area,pt,lab,dot,st,errs}=h, r=(k,t=POS)=>rd(k,S[k],t), T=S.pt; let V={},F=[],n,a,b,H;
   if(T==='cube'||T==='box'){a=r('a');b=T==='cube'?a:r('b');H=T==='cube'?a:r('h');const x=a.v,y=b.v,z=H.v;V={A:[x,0,0],B:[x,y,0],C:[0,y,0],D:[0,0,0],E:[x,0,z],F:[x,y,z],G:[0,y,z],H:[0,0,z]};F=['ABCD','EFGH','ABFE','BCGF','CDHG','DAEH'].map(s=>[...s]);}
+  else if(T==='octa'){a=r('a');const R=a.v/Math.SQRT2;c=Math.cos(10*D),s=Math.sin(10*D);/* 轉一點，前後的頂點才不會貼著稜 */V={A:[R*c,R*s,0],B:[-R*s,R*c,0],C:[-R*c,-R*s,0],D:[R*s,-R*c,0],E:[0,0,R],F:[0,0,-R]};F=['ABE','BCE','CDE','DAE','ABF','BCF','CDF','DAF'].map(s=>[...s]);H=a;}
+  else if(T==='tetra'){a=r('a');const R=a.v/Math.sqrt(3);H={v:a.v*Math.sqrt(2/3)};V={A:[0,0,H.v],B:[R,0,0],C:[-R/2,a.v/2,0],D:[-R/2,-a.v/2,0]};F=['BCD','ABC','ACD','ADB'].map(s=>[...s]);}
   else { n=r('n',rule(v=>Number.isInteger(v)&&v>=3&&v<=8,'請填 3 到 8 的整數')).v;a=r('a');H=r('h');const R=a.v/2/Math.sin(Math.PI/n),B=[...'ABCDEFGH'].slice(0,n),ps=B.map((_,i)=>{const t=2*Math.PI*i/n-(n===4?Math.PI/4:0);return[R*Math.cos(t),R*Math.sin(t)];}); B.forEach((k,i)=>V[k]=[...ps[i],0]); F=[B];
     if(T==='pyr'){V.P=[0,0,H.v];B.forEach((k,i)=>F.push([k,B[(i+1)%n],'P']));}else{const U=B.map(k=>k+"'");U.forEach((k,i)=>V[k]=[...ps[i],H.v]);F.push(U);B.forEach((k,i)=>F.push([k,B[(i+1)%n],U[(i+1)%n],U[i]]));} }
   // LaTeX 座標名稱不能有撇號，先記著原名
   return solid3(h,S,V,F,({W,f,E,vis,q,cen,rad,onF,extra})=>{
-    if(T==='pyr'&&S.hgt){V.O=[0,0,0];extra.push('O');add('hgt',[q('P'),q('O')],{c:'b',w:2,d:'d'});const m=w3(V.A,V.B,.5),k=.12*rad,u=k3(m,k/l3(m));add('hgr',[pt([0,0,k]),pt([u[0],u[1],k]),pt(u)],{w:1});lab('hgl',{tex:'h',at:[pt([0,0,H.v*.5]),pt([0,0,H.v*.62])],dirs:['e','w'],c:st('hgt',{c:'b'}).c});}
+    if(T==='octa'&&/O/.test(S.segs+S.sec)&&!S.mids.some(m=>m.n.trim()==='O')){V.O=[0,0,0];extra.push('O');}
+    if((T==='pyr'||T==='tetra')&&S.hgt){const tp=T==='pyr'?'P':'A';V.O=[0,0,0];extra.push('O');add('hgt',[q(tp),q('O')],{c:'b',w:2,d:'d'});const m=T==='pyr'?w3(V.A,V.B,.5):V.B,k=.12*rad,u=k3(m,k/l3(m));add('hgr',[pt([0,0,k]),pt([u[0],u[1],k]),pt(u)],{w:1});lab('hgl',{tex:'h',at:[pt([0,0,H.v*.5]),pt([0,0,H.v*.62])],dirs:['e','w'],c:st('hgt',{c:'b'}).c});}
     S.mids.forEach((m,i)=>{const nm=m.n.trim(),e=names(m.e);if(!nm&&!m.e.trim())return;if(e.length!==2||!V[e[0]]||!V[e[1]]){errs['mids.'+i+'.e']='請填兩個頂點，例如 AB';return;}const t=rd('mids.'+i+'.t',m.t,rule(v=>v>=0&&v<=1,'請填 0 到 1')).v;V[nm]=w3(V[e[0]],V[e[1]],t);extra.push(nm);});
     if(S.sec.trim()){const s=names(S.sec);if(s.length<3||s.some(k=>!V[k]))errs.sec='請填三個點，例如 '+(T==='pyr'?'PAC':'ACF');else{let nn=cr(s3(V[s[1]],V[s[0]]),s3(V[s[2]],V[s[0]]));const l=l3(nn);if(l<1e-9)errs.sec='三個點不能在同一條線上';else{nn=k3(nn,1/l);const d=dt(nn,V[s[0]]),P=[],put=p=>{if(!P.some(r=>l3(s3(r,p))<1e-6*rad))P.push(p);};E.forEach(([p,r])=>{const x=dt(nn,V[p])-d,y=dt(nn,V[r])-d;if(Math.abs(x)<1e-9)put(V[p]);if(Math.abs(y)<1e-9)put(V[r]);if(x*y<-1e-14)put(w3(V[p],V[r],x/(x-y)));});
       if(P.length>2){const c=k3(P.reduce(a3),1/P.length),u=k3(s3(P[0],c),1/l3(s3(P[0],c))),v=cr(nn,u);P.sort((p,r)=>Math.atan2(dt(s3(p,c),v),dt(s3(p,c),u))-Math.atan2(dt(s3(r,c),v),dt(s3(r,c),u)));area('sec',[P.map(p=>pt(p))],{c:'r',f:'h'});P.forEach((p,i)=>{const r=P[(i+1)%P.length];if(!E.some(e=>{const A=V[e[0]],B=V[e[1]],on=x=>l3(cr(s3(x,A),s3(B,A)))<1e-6*rad*rad;return on(p)&&on(r);}))add('sece',[pt(p),pt(r)],{c:'r',w:2,d:vis(p,r)?'s':'d'});});}else errs.sec='這個平面沒有切到圖形內部';}}}
@@ -323,7 +326,7 @@ KIND.poly=(h,S)=>{ const {rd,add,area,pt,lab,dot,st,errs}=h, r=(k,t=POS)=>rd(k,S
       const mm=a3(M,a3(k3(p,rr*1.25*Math.cos(ang/2)),k3(o,rr*1.25*Math.sin(ang/2)))),a0=W.proj(M),a1=W.proj(mm);lab('dihl',{tex:S.dihv?degT(ang/D):'\\theta',at:[pt(mm)],ang:Math.atan2(a1[1]-a0[1],a1[0]-a0[0]),gap:.04,c:st('dih',{c:'g'}).c});}}
     words(S.segs).forEach(w=>{const s=w.match(/[A-Za-z]'?/g)||[];if(s.length<2||s.some(k=>!V[k])){errs.segs='找不到點：'+w;return;}for(let i=1;i<s.length;i++)add('g'+s[i-1]+s[i],[q(s[i-1]),q(s[i])],{c:'b',w:2,d:vis(V[s[i-1]],V[s[i]])?'s':'d'});});
     S.mids.forEach(m=>{const k=m.n.trim();if(V[k]&&extra.includes(k))dot('d'+k,q(k),false,{w:2});});
-    if(S.len){const L=(p,t,i)=>{const m=w3(V[p[0]],V[p[1]],.5),c=W.proj(cen),x=W.proj(m);lab('len'+i,{tex:t,at:[pt(m)],ang:Math.atan2(x[1]-c[1],x[0]-c[0]),gap:.08});};L(['A','B'],T==='cube'?a.tex:T==='box'?b.tex:a.tex,0);if(T==='box')L(['A','D'],a.tex,1);if(T==='box')L(['B','F'],H.tex,2);if(T==='pri')L(['A',"A'"],H.tex,2);} }); };
+    if(S.len){const L=(p,t,i)=>{const m=w3(V[p[0]],V[p[1]],.5),c=W.proj(cen),x=W.proj(m);lab('len'+i,{tex:t,at:[pt(m)],ang:Math.atan2(x[1]-c[1],x[0]-c[0]),gap:.08});};L(T==='tetra'?['B','C']:['A','B'],T==='cube'?a.tex:T==='box'?b.tex:a.tex,0);if(T==='box')L(['A','D'],a.tex,1);if(T==='box')L(['B','F'],H.tex,2);if(T==='pri')L(['A',"A'"],H.tex,2);} }); };
 
 /* ===== 圓柱、圓錐、圓台、球 ===== */
 KIND.round=(h,S)=>{ const {rd,add,dot,pt,lab,st,area}=h, T=S.rt, R=rd('r',S.r,POS), r=R.v, se=Math.sin(S.el*D), ce=Math.cos(S.el*D);
@@ -347,14 +350,46 @@ KIND.round=(h,S)=>{ const {rd,add,dot,pt,lab,st,area}=h, T=S.rt, R=rd('r',S.r,PO
   return G; };
 
 /* ===== 空間坐標 ===== */
-KIND.space=(h,S)=>{ const {rd,add,dot,pt,lab,st,errs}=h, V={}, L=rd('L',S.L,POS).v; S.pts.forEach((p,i)=>{const n=p.n.trim();if(n)V[n]=['x','y','z'].map(k=>rd('pts.'+i+'.'+k,p[k]).v);});
-  const unit=S.size/(2*L*.95), W=view3(S,unit), Z=[0,0,0], q=m=>pt(m); const X=[[L,0,0],[0,L,0],[0,0,L]];
-  X.forEach((v,i)=>{if(S.neg)add('axis',[q(k3(v,-.4)),q(Z)],{w:1,d:'d'});add('axis',[q(Z),q(v)],{w:S.w},{tip:S.arrow});const p=W.proj(v);lab(['nx','ny','nz'][i],{tex:'xyz'[i],at:[q(v)],ang:Math.atan2(p[1],p[0]),first:1});});
-  if(S.tick)X.forEach((v,i)=>{for(let k=1;k<L-.3&&k<30;k++){const m=k3(v,k/L),p=W.proj(k3(v,1/L)),l=Math.hypot(...p);if(l*k<.01)return;const o=[-p[1]/l*.07,p[0]/l*.07];add('tick',[pt(m,o[0],o[1]),pt(m,-o[0],-o[1])],{w:1});}});
+// 平面方程式：把 z 換成數字算兩邊的差，看是不是一次式
+const planeEq=src=>{ const bad=()=>{throw Error('請打平面方程式，例如 x+2y+3z=6');}; const m=String(src).replace(/[Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/＝/g,'=').match(/^\s*(?:([A-Z]\d?'?)\s*[:：])?(.+)$/); if(!m)bad(); const t=m[2].split('='); if(t.length!==2||!t[0].trim()||!t[1].trim())bad();
+  const f=(x,y,z)=>{const g=u=>at2(parse(u.replace(/z/gi,'('+z+')'),true),x,y);return g(t[0])-g(t[1]);}; let k,n; try{k=f(0,0,0);n=[f(1,0,0)-k,f(0,1,0)-k,f(0,0,1)-k];for(const p of [[2,3,5],[4,1,3]])if(!(Math.abs(f(...p)-k-dt(n,p))<1e-7*(1+Math.abs(k)+l3(n)*6)))throw 0;}catch(e){bad();}
+  if(l3(n)<1e-9)bad(); return {n:n.map(v=>Math.abs(v)<1e-12?0:v),d:-k,tex:(m[1]?m[1]+':\\ ':'')+textTex(m[2])}; };
+// 平面和長方體範圍的交集（依序排好的頂點）
+const clipBox=(n,d,lo,hi)=>{ const P=[],C=[0,1,2,3,4,5,6,7].map(i=>[0,1,2].map(k=>i>>k&1?hi[k]:lo[k])),sz=l3(s3(hi,lo)),put=p=>{if(!P.some(r=>l3(s3(r,p))<1e-6*sz))P.push(p);}; C.forEach((p,i)=>[1,2,4].forEach(b=>{if(i&b)return;const q=C[i|b],x=dt(n,p)-d,y=dt(n,q)-d,e=1e-9*sz*l3(n);if(Math.abs(x)<e)put(p);if(Math.abs(y)<e)put(q);if(x*y<0&&Math.abs(x)>=e&&Math.abs(y)>=e)put(w3(p,q,x/(x-y)));})); return ring(P,n); };
+const ring=(P,n)=>{ if(P.length<3)return P; const c=k3(P.reduce(a3),1/P.length),u=k3(s3(P[0],c),1/l3(s3(P[0],c))),v=k3(cr(n,u),1/l3(n)),a=p=>Math.atan2(dt(s3(p,c),v),dt(s3(p,c),u)); return P.sort((p,q)=>a(p)-a(q)); };
+KIND.space=(h,S)=>{ const {rd,add,dot,pt,lab,st,errs}=h, V={}, L0=rd('L',S.L,POS).v; let L=L0; S.pts.forEach((p,i)=>{const n=p.n.trim();if(n)V[n]=['x','y','z'].map(k=>rd('pts.'+i+'.'+k,p[k]).v);});
+  /* 平面：先算截距，決定軸要多長 */
+  const PL=[], NL=[0,0,0].map(()=>S.neg?.4*L:0), XY='xyz';
+  S.pl.forEach((q,i)=>{if(!q.e.trim())return;try{const g=planeEq(q.e);PL.push({...g,i:String(i),q,cut:g.n.map(v=>v&&Math.abs(g.d)>1e-9?g.d/v:null)});}catch(e){errs['pl.'+i+'.e']=e.message;}});
+  PL.forEach(g=>g.cut.forEach(t=>{if(t>0)L=Math.max(L,t*1.3);})); if(L>L0+1e-9)h.notes.push('平面的截距比較大，軸已自動加長'); if(S.neg)NL.fill(.4*L);
+  PL.forEach(g=>g.cut.forEach((t,k)=>{if(t<0)NL[k]=Math.max(NL[k],-t*1.15);}));
+  const M=.8*L;
+  PL.forEach(g=>{ if(g.cut.some(t=>t!==null)){g.pts=clipBox(g.n,g.d,g.cut.map(t=>t===null?0:Math.min(0,t)),g.cut.map(t=>t===null?M:Math.max(0,t)));}
+    else {g.pts=clipBox(g.n,0,[0,0,0],[M,M,M]);if(g.pts.length<3){g.pts=clipBox(g.n,0,[-M/2,-M/2,-M/2],[M/2,M/2,M/2]);for(let k=0;k<3;k++)NL[k]=Math.max(NL[k],M*.58);}} });
+  [['xy',2],['yz',0],['zx',1]].forEach(([k,j])=>{if(!S.cp[k])return;const n=[0,0,0],lo=[0,1,2].map(i=>i===j?0:-.85*NL[i]),hi=[0,1,2].map(i=>i===j?0:M);n[j]=1;PL.push({n,d:0,i:k,pts:ring([0,1,2,3].map(b=>{const p=[0,0,0],[u,v]=[0,1,2].filter(i=>i!==j);p[u]=b&1?hi[u]:lo[u];p[v]=b&2?hi[v]:lo[v];return p;}),n),cp:1,cut:[null,null,null],tex:k+'\\text{平面}',far:hi});});
+  const unit=S.size/(2*Math.max(L,...NL)*.95), W=view3(S,unit), Z=[0,0,0], q=m=>pt(m); const X=[[L,0,0],[0,L,0],[0,0,L]];
+  /* 被平面擋住的線段改成虛線：在平面穿過的地方和平面邊界的影子處切開 */
+  const c2=(a,b)=>a[0]*b[1]-a[1]*b[0], behind=(p,g)=>{const k=dt(g.n,W.view);if(Math.abs(k)<1e-9)return false;const s=(g.d-dt(g.n,p))/k;if(s<1e-6*L)return false;const m=a3(p,k3(W.view,s));let sg=0;return g.pts.every((a,i)=>{const b=g.pts[(i+1)%g.pts.length],v=dt(g.n,cr(s3(b,a),s3(m,a)));if(Math.abs(v)<1e-9)return false;if(!sg)sg=Math.sign(v);return Math.sign(v)===sg;});};
+  const split=(p,r,skip=[])=>{ const T=[0,1],G=PL.filter(g=>!skip.includes(g)); if(!G.length)return [[p,r,false]]; const a=W.proj(p),e=sub(W.proj(r),a);
+    G.forEach(g=>{const x=dt(g.n,p)-g.d,y=dt(g.n,r)-g.d;if(x*y<0)T.push(x/(x-y));const Q=g.pts.map(W.proj);Q.forEach((u,i)=>{const f=sub(Q[(i+1)%Q.length],u),k=c2(e,f);if(Math.abs(k)<1e-9)return;const t=c2(sub(u,a),f)/k,w=c2(sub(u,a),e)/k;if(t>0&&t<1&&w>-1e-9&&w<1+1e-9)T.push(t);});});
+    T.sort((x,y)=>x-y); const o=[]; for(let i=1;i<T.length;i++){if(T[i]-T[i-1]<1e-6)continue;const hid=G.some(g=>behind(w3(p,r,(T[i]+T[i-1])/2),g)),z=o[o.length-1];if(z&&z[2]===hid)z[1]=w3(p,r,T[i]);else o.push([w3(p,r,T[i-1]),w3(p,r,T[i]),hid]);} return o; };
+  const line=(id,p,r,d,x={},skip)=>split(p,r,skip).forEach(([a,b,k],i,A)=>add(id,[q(a),q(b)],k?{...d,d:'d'}:d,i===A.length-1?x:{}));
+  X.forEach((v,i)=>{if(NL[i])line('axis',k3(v,-NL[i]/L),Z,{w:1,d:'d'});line('axis',Z,v,{w:S.w},{tip:S.arrow});const p=W.proj(v);lab(['nx','ny','nz'][i],{tex:'xyz'[i],at:[q(v)],ang:Math.atan2(p[1],p[0]),first:1});});
+  const tk=L>L0+1e-9?[1,2,5,10,20,50,100].find(k=>L/k<=12)||L:1;
+  if(S.tick)X.forEach((v,i)=>{for(let k=tk;k<L-.3&&k<30*tk;k+=tk){const m=k3(v,k/L),p=W.proj(k3(v,1/L)),l=Math.hypot(...p);if(l*k<.01)return;const o=[-p[1]/l*.07,p[0]/l*.07];add('tick',[pt(m,o[0],o[1]),pt(m,-o[0],-o[1])],{w:1});}});
   Object.entries(V).forEach(([n,p],i)=>{ if(S.box){const[a,b,c]=p,s=[];const e=(u,v)=>{if(l3(s3(u,v))>1e-9)add('bx'+n,[q(u),q(v)],{c:'y',w:1,d:'d'});};e([a,b,0],[a,b,c]);e([a,b,0],[a,0,0]);e([a,b,0],[0,b,0]);if(S.full){e([a,0,c],p);e([0,b,c],p);e([a,0,0],[a,0,c]);e([0,b,0],[0,b,c]);e([0,0,c],[a,0,c]);e([0,0,c],[0,b,c]);}else{e([0,0,0],[a,b,0]);}}
     dot('p'+n,q(p),false,{c:'r',w:2}); lab(n,{tex:textTex(n)+(S.vco?'('+p.map(v=>niceTex(v)).join(',')+')':''),at:[q(p)],dirs:['ne','e','n','nw','se'],c:st('p'+n,{c:'r'}).c}); });
-  V.O=Z; words(S.segs).forEach(w=>{const s=names(w);if(s.length<2||s.some(k=>!V[k])){errs.segs='找不到點：'+w;return;}for(let i=1;i<s.length;i++)add('g'+s[i-1]+s[i],[q(V[s[i-1]]),q(V[s[i]])],{c:'b',w:2},{tip:S.vec?'stealth':'none'});});
+  V.O=Z; words(S.segs).forEach(w=>{const s=names(w);if(s.length<2||s.some(k=>!V[k])){errs.segs='找不到點：'+w;return;}for(let i=1;i<s.length;i++)line('g'+s[i-1]+s[i],V[s[i-1]],V[s[i]],{c:'b',w:2},{tip:S.vec?'stealth':'none'});});
   words(S.plane).forEach(w=>{const s=names(w);if(s.length<3||s.some(k=>!V[k])){errs.plane='請填三個點，例如 ABC';return;}h.area('pl',[s.map(k=>q(V[k]))],{c:'b',f:'l'});});
+  const PC='bogpr'; /* 遠的先塗 */const far=g=>dt(k3(g.pts.reduce(a3),1/g.pts.length),W.view);PL.filter(g=>g.pts.length>2).sort((a,b)=>far(a)-far(b)).forEach(g=>{  const c=g.cp?'y':PC[g.i%5],id=g.i; h.area('qf'+id,[g.pts.map(q)],{c,f:'l'});
+    const E=g.pts.map((p,i)=>split(p,g.pts[(i+1)%g.pts.length],[g])); if(E.every(e=>e.length===1&&!e[0][2]))add('qe'+id,g.pts.map(q),{c,w:g.cp?1:2},{closed:true}); else E.flat().forEach(([a,b,k])=>add('qe'+id,[q(a),q(b)],{c,w:g.cp?1:2,...k&&{d:'d'}}));
+    const mids=g.pts.map((p,i)=>w3(p,g.pts[(i+1)%g.pts.length],.5)), ec=st('qe'+id,{c}).c;
+    if(g.cp)lab('qm'+id,{tex:g.tex,at:[q(g.far),...mids.map(q)],dirs:['n','ne','nw','e','w','s','se','sw'],gap:.1,late:1,c:'k'});
+    else { if(g.q.l)lab('qm'+id,{tex:g.tex,at:mids.concat(g.pts).map(q),dirs:['ne','e','nw','w','se','sw','n','s'],gap:.12,late:1,c:ec});
+      if(g.q.v)g.cut.forEach((t,k)=>{if(t===null)return;const p=[0,0,0];p[k]=t;dot('qk'+id+XY[k],q(p),false,{w:2});lab('qk'+id+XY[k],{tex:'('+p.map(v=>niceTex(v)).join(',')+')',at:[q(p)],dirs:k===2?['e','w','ne','nw']:['s','se','sw','e','w','n']});}); } });
+  if(S.plx)PL.filter(g=>!g.cp).forEach((g,i,A)=>A.slice(i+1).forEach(k=>{ const v=cr(g.n,k.n),m=dt(v,v); if(m<1e-12*dt(g.n,g.n)*dt(k.n,k.n))return; const p0=k3(a3(k3(cr(k.n,v),g.d),k3(cr(v,g.n),k.d)),1/m); let a=-1e9,b=1e9;
+    for(const z of [g,k]){const c=k3(z.pts.reduce(a3),1/z.pts.length);z.pts.forEach((p,i)=>{let n=cr(z.n,s3(z.pts[(i+1)%z.pts.length],p));if(dt(n,s3(c,p))<0)n=k3(n,-1);const x=dt(n,s3(p0,p)),y=dt(n,v);if(Math.abs(y)<1e-12){if(x<-1e-9)b=-1e9;}else if(y>0)a=Math.max(a,-x/y);else b=Math.min(b,-x/y);});}
+    if(b-a>1e-6)line('qx'+g.i+k.i,a3(p0,k3(v,a)),a3(p0,k3(v,b)),{c:'r',w:3},{},[g,k]); }));
   lab('O',{tex:'O',at:[q(Z)],dirs:['nw','w','sw','n','s']}); const R=L*unit+.5; return {...W,box:[-R,-R,R,R],names:{},used:[]}; };
 
 /* ===== 統計圖 ===== */

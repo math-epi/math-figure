@@ -14,8 +14,8 @@ const MACROS={'\\vv':'\\overrightarrow{#1}','\\npar':'\\mathrel{\\rlap{/\\!/}\\k
 const kx=(t,m)=>{try{return katex.renderToString('{'+t+'}',{throwOnError:true,output:'html',macros:{...MACROS,...m},strict:false,trust:false});}catch(e){return null;}};
 const html=(t,m)=>typeof katex!=='undefined'&&kx(t,m)||'<span class="katex"><i>'+esc(t.replace(/\\text\{([^}]*)\}/g,'$1').replace(/[\\{}]/g,''))+'</i></span>';
 // 量標籤：單位是字級的倍數。box 是字級 100px 的隱藏元素
-function measureIn(box,t,m){ box.innerHTML='<span style="display:inline-block">'+html(t,m)+'</span>'; const o=box.firstChild.getBoundingClientRect(), bs=[...box.querySelectorAll('.base')]; let r;
-  if(bs.length){const q=bs.map(b=>b.getBoundingClientRect()),S=[...box.querySelectorAll('.base>.strut')].map(b=>b.getBoundingClientRect()),s={top:Math.min(...S.map(b=>b.top)),height:Math.max(...S.map(b=>b.bottom))-Math.min(...S.map(b=>b.top))};r={w:(Math.max(...q.map(b=>b.right))-q[0].left)/100,h:s.height/100,d:0,ox:(q[0].left-o.left)/100,oy:(s.top-o.top)/100};}
+function measureIn(box,t,m){ box.innerHTML='<span style="display:inline-block">'+html(t,m)+'</span>'; const o=box.firstChild.getBoundingClientRect(), bs=[...box.querySelectorAll('.base,.katex-base')]/* KaTeX 0.19 起改名 */; let r;
+  if(bs.length){const q=bs.map(b=>b.getBoundingClientRect()),S=[...box.querySelectorAll('.base>.strut,.katex-base>.katex-strut')].map(b=>b.getBoundingClientRect()),s={top:Math.min(...S.map(b=>b.top)),height:Math.max(...S.map(b=>b.bottom))-Math.min(...S.map(b=>b.top))};r={w:(Math.max(...q.map(b=>b.right))-q[0].left)/100,h:s.height/100,d:0,ox:(q[0].left-o.left)/100,oy:(s.top-o.top)/100};}
   else r={w:o.width/100,h:.7,d:.2,ox:0,oy:.15}; box.textContent=''; return r; }
 
 /* ---------- 線條、塗色、點 ----------
