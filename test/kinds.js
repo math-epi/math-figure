@@ -384,5 +384,6 @@ KIND.venn=(h,S)=>{ const {add,pt,lab,area,arc}=h, three=S.n===3, r=1, d=three?.6
   if(S.U)add('U',rect.map(p=>pt(p)),{w:2},{closed:1}); C.forEach((c,i)=>arc('o'+i,c,r,r,0,360,{w:3}));
   C.forEach((c,i)=>{const t=three?[140,40,-90][i]:[125,55][i];lab('n'+i,{tex:textTex(N[i]),at:[pt([c[0]+r*Math.cos(t*D),c[1]+r*Math.sin(t*D)])],ang:t*D,stay:1,gap:.06,box:[pt([i===1?.04:i===2?-W+.06:-W+(S.U?.36:.06),-hh]),pt([i===0?-.04:W-.06,hh])]});}); if(S.U)lab('Ul',{tex:'U',at:[pt([-W,hh])],dirs:['se'],stay:1,gap:.12});
   for(const k in RG)if(S.v[k]&&S.v[k].trim())lab('v'+k,{tex:textTex(S.v[k]),at:[pt(RG[k])],dirs:['c'],stay:1}); return G; };
+Fig._k={axes,plane,angle,ticks,chev,uni,sub,len,mid,out,degT,co,view3,near,words};
 }
 if(typeof module!=='undefined')module.exports=Fig;

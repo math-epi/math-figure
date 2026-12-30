@@ -19,6 +19,7 @@ const size=(a=3,b=15)=>fs('大小',row('圖的寬度',rng('size',a,b,.2,'圖的�
 const view=(a=-85,b=85)=>fs('視角',row('左右轉',rng('az',0,360,1,'左右轉'))+row('上下看',rng('el',a,b,1,'上下看'))+note('也可以直接在圖上空白處拖。被擋住的稜會自動變虛線。')+'<button class="p" data-act="view">回到原本視角</button>');
 
 /* ---------- 基本函數：名稱、係數、算式、填空樣子、[x0,x1,y0,y1,dx,dy]、切點 ---------- */
+const EXT={}, Free0={DEF:{u:.8,nid:0,pts:[],obj:[],snap:true,gs:true,gp:false,names:true,axon:false}};
 const T={
  linear:['一次函數',['2','-3'],c=>`(${c[0]})*x+(${c[1]})`,['y =',0,'x +',1],[-3.5,4.5,-4.5,4.5,1,1],'2'],
  quad:['二次函數',['1/2','0','-1'],c=>`(${c[0]})*x^2+(${c[1]})*x+(${c[2]})`,['y =',0,'x² +',1,'x +',2],[-3.5,4.5,-2.5,4.5,1,1],'2'],
@@ -62,10 +63,12 @@ const DEFS=()=>({
  box:C({size:9.6,groups:[{n:'甲班',d:'52, 58, 60, 65, 68, 70, 72, 75, 80, 92'}],five:false,val:true,ax:{...LAX,x0:'45',x1:'102',dx:'10',lx:'分數'}}),
  norm:C({size:9.4,hcm:4.2,mu:'0',sig:'1',lab:'sym',lines:true,sh:true,a:'-1',b:'1',pct:false,yax:false,ax:{...AX,lx:'x'}}),
  tree:C({size:7.4,gap:1.1,data:'- 紅 3/5\n-- 紅 2/4\n-- 白 2/4\n- 白 2/5\n-- 紅 3/4\n-- 白 1/4',prod:true}),
+ free:C({...Free0.DEF,pts:[],obj:[],ax:{...AX,x0:'-4.5',x1:'5.5',y0:'-3.5',y1:'4.5'}}),
  venn:C({size:7,n:2,a:'A',b:'B',c:'C',U:true,on:{},v:{}})});
 /* ---------- 左邊的選單 ---------- */
 const F_=k=>[T[k][0],'func:'+k];
-const CAT=[['數線',[['不等式解集','line'],['距離與分點','dist']]],
+const CAT=[['自己畫',[['自由畫圖','free']]],
+ ['數線',[['不等式解集','line'],['距離與分點','dist']]],
  ['函數圖形',Object.keys(T).map(F_)],
  ['平面圖形',[['三角形','tri'],['圓與切線','circ'],['平行四邊形','quad:para'],['長方形','quad:rect'],['正方形','quad:sq'],['菱形','quad:rhom'],['梯形','quad:trap'],['鳶形','quad:kite'],['正多邊形','quad:poly'],['向量','vec']]],
  ['圓錐曲線與區域',[['圓','conic:circle'],['橢圓','conic:ellipse'],['拋物線','conic:para'],['雙曲線','conic:hyper'],['不等式區域','region']]],
@@ -133,23 +136,23 @@ const PANEL={
  venn:S=>{const R=S.n===3?[['100','只有 A'],['010','只有 B'],['001','只有 C'],['110','A 和 B'],['101','A 和 C'],['011','B 和 C'],['111','三個都有'],['000','都沒有']]:[['10','只有 A'],['01','只有 B'],['11','兩個都有'],['00','都沒有']];return fs('集合',row('幾個',seg('n',[[2,'2 個'],[3,'3 個']],'幾個集合'))+row('名稱',mi('a','s')+mi('b','s')+(S.n===3?mi('c','s'):''))+chk('U','宇集方框'))+fs('每一區',R.map(q=>`<div class="r"><span class="k">${q[1].replace(/[ABC]/g,c=>'<i data-n="'+c.toLowerCase()+'"></i>')}</span>${mi('v.'+q[0],'','寫什麼')}${chk('on.'+q[0],'塗色')}</div>`).join(''))+size();}
 };
 /* 坐標軸分頁 */
-function axisPanel(k,S){ const L=['line','dist','box'].includes(k), stat=['bar','hist','norm'].includes(k), n=S.ax.nums; return (stat?'':fs('範圍',row(L?'數線':'橫軸 x',inp('ax.x0','s')+'到'+inp('ax.x1','s'))+(L?'':row('縱軸 y',inp('ax.y0','s')+'到'+inp('ax.y1','s')))+err('ax.x0','ax.x1','ax.y0','ax.y1')+(L?'':row('縱軸比例',seg('ax.ratio',[['1','1:1'],['1/2','1:½'],['2','1:2']],'縱軸比例')+inp('ax.ratio','s'))+err('ax.ratio')))
+function axisPanel(k,S){ const L=['line','dist','box'].includes(k), stat=['bar','hist','norm'].includes(k), n=S.ax.nums; return (stat?'':fs('範圍',row(L?'數線':'橫軸 x',inp('ax.x0','s')+'到'+inp('ax.x1','s'))+(L?'':row('縱軸 y',inp('ax.y0','s')+'到'+inp('ax.y1','s')))+err('ax.x0','ax.x1','ax.y0','ax.y1')+(L||k==='free'?'':row('縱軸比例',seg('ax.ratio',[['1','1:1'],['1/2','1:½'],['2','1:2']],'縱軸比例')+inp('ax.ratio','s'))+err('ax.ratio')))
   +fs('間隔',row(L?'每一格':'橫軸每格',seg('ax.dx',[['1','1'],['2','2'],['1/2','½'],['pi/2','π/2']],'間隔')+inp('ax.dx','s'))+(L?'':row('縱軸每格',seg('ax.dy',[['1','1'],['2','2'],['1/2','½'],['pi/2','π/2']],'間隔')+inp('ax.dy','s')))+err('ax.dx','ax.dy')))
   +(k==='norm'?'':fs('要畫哪些',chk('ax.ticks','刻度線')+(L?'':chk('ax.grid','格線'))+row('數字',seg('ax.nums',stat?[['all','標'],['none','不標']]:[['all','每格都標'],['some','只標指定'],['none','不標']],'數字'))+(n==='some'?row(L?'標這些':'橫軸標',inp('ax.nx','w','例如 -1, 3/2, sqrt(5)'))+(L?'':row('縱軸標',inp('ax.ny','w','例如 1, 4')))+err('ax.nx','ax.ny'):'')))
   +fs('箭頭',row('樣式',seg('ax.arrow',ARW(),'箭頭樣式'))+(stat?'':row('方向',seg('ax.both',[['false','只有正向'],['true','兩端都有']],'箭頭方向')))+row('軸的粗細',seg('ax.w',[[1,'細'],[2,'中'],[3,'粗']],'粗細')))
   +fs(L||stat?'名稱':'名稱和原點',row('軸的名稱',mi('ax.lx',L||stat?'':'s')+(L||k==='norm'?'':mi('ax.ly',stat?'':'s')))+row('名稱位置',seg('ax.npos',[['end','箭頭前面'],['side','箭頭旁邊']],'名稱位置'))+(L||stat?'':row('原點',seg('ax.O',[['O','標 O'],['0','標 0'],['none','不標']],'原點'))+row('原點位置',seg('ax.Opos',[['sw','左下'],['se','右下'],['nw','左上'],['ne','右上']],'原點位置')))); }
-const hasAx=(k,S)=>!!S.ax&&(k!=='vec'||S.axon);
+const hasAx=(k,S)=>!!S.ax&&(k!=='vec'&&k!=='free'||S.axon);
 /* ---------- 點到的東西叫什麼 ---------- */
 const NAME={axis:'坐標軸',grid:'格線',seg:'解集',drop:'虛線',curve:'曲線',tangent:'切線',proj:'投影虛線',P:'點 P',VO:'高',OA:'底面線段 OA',ra:'直角記號',ends:'分段的端點',c2:'第二條曲線',c3:'第三條曲線',c4:'第四條曲線',asy:'漸近線',sh:'塗色區',shv:'塗色區的邊',axs:'軸',dir:'準線',rad:'半徑',ctr:'圓心',sec:'截面',sece:'截面的邊',dih:'兩面角',diha:'兩面角',hgt:'高',hgr:'直角記號',cc:'外接圓',ic:'內切圓',ccr:'外接圓半徑',icr:'內切圓半徑',eq:'等長記號',par:'平行記號',diag:'對角線',circle:'圓',u:'向量',v:'向量',sum:'相加的向量',dif:'相減的向量',pv:'正射影',ux:'水平分量',uy:'鉛直分量',body:'球',eqt:'赤道',sech:'截圓',base:'底面',baseh:'底面後側',top:'上底',side:'側面',tick:'刻度',pl:'平面',bars:'長條',barl:'長條的框',pol:'折線',brk:'省略記號',pts:'資料點',reg:'迴歸直線',mean:'平均數的點',sgl:'標準差虛線',mul:'平均數虛線',br:'分支',U:'宇集方框',dir2:'直角',
  nx:'橫軸名稱',ny:'縱軸名稱',nz:'z 軸名稱',O:'原點',tl:'切線名稱',cl:'函數名稱',Pl:'切點名稱',h:'高的標籤',len:'邊長',regl:'迴歸直線方程式',radl:'半徑的標籤',dirl:'準線的標籤'};
 const S0=k=>['func','conic','region','vec','scat','space'].includes(k);
-function name(id,k,isLab){ if(k==='solid'&&/^[ABCV]{2}$/.test(id))return '稜 '+id; if(/^t[xy]-?\d/.test(id))return '軸上的數字'; if(k==='func'&&id==='P')return '切點'; if(id==='cl'&&k!=='func')return '方程式'; if(id==='O'&&!S0(k))return '名稱 O'; if(isLab&&id==='P')return '名稱 P'; if(isLab&&/^(alt|med|bis)/.test(id))return '點的名稱'; if(k==='conic'&&/^F\d$/.test(id))return '焦點'; if(k==='conic'&&/^V\d$/.test(id))return '頂點'; if(/^g\dv\d$/.test(id)||/^g\dn$/.test(id))return '文字'; if(id==='eqth')return '赤道'; if(/^[cp]d$/.test(id)||id==='pj')return '輔助虛線'; if(NAME[id]&&!(isLab&&id.length===1&&!['O','U','h'].includes(id)))return NAME[id];
+function name(id,k,isLab){ if(EXT[k]){const n=EXT[k].name(id,isLab);if(n)return n;} if(k==='solid'&&/^[ABCV]{2}$/.test(id))return '稜 '+id; if(/^t[xy]-?\d/.test(id))return '軸上的數字'; if(k==='func'&&id==='P')return '切點'; if(id==='cl'&&k!=='func')return '方程式'; if(id==='O'&&!S0(k))return '名稱 O'; if(isLab&&id==='P')return '名稱 P'; if(isLab&&/^(alt|med|bis)/.test(id))return '點的名稱'; if(k==='conic'&&/^F\d$/.test(id))return '焦點'; if(k==='conic'&&/^V\d$/.test(id))return '頂點'; if(/^g\dv\d$/.test(id)||/^g\dn$/.test(id))return '文字'; if(id==='eqth')return '赤道'; if(/^[cp]d$/.test(id)||id==='pj')return '輔助虛線'; if(NAME[id]&&!(isLab&&id.length===1&&!['O','U','h'].includes(id)))return NAME[id];
   const m=id.match(/^(n:|g|p:?|d)([A-Z]'?)([A-Z]'?)?$/); if(m)return m[1]==='g'?'連線 '+m[2]+(m[3]||''):isLab||m[1]==='n:'?'名稱 '+m[2]:'點 '+m[2];
   if(/^[A-Z]'?[A-Z]'?$/.test(id))return (['poly'].includes(k)?'稜 ':'邊 ')+id; if(/^an/.test(id))return '角'; if(/^alt/.test(id))return '高'; if(/^med/.test(id))return '中線'; if(/^bis/.test(id))return '角平分線'; if(/^tan/.test(id))return '切線'; if(/^r[01]+$/.test(id))return '這一區'; if(/^o\d/.test(id))return '圓'; if(/^g\d/.test(id))return '盒狀圖'; if(/^bx/.test(id))return '投影虛線'; if(/^l\d$/.test(id))return '直線'; if(/^s\d+$/.test(id))return '距離'; if(/^[XZEV]\d+$/.test(id)||/^v\d+$/.test(id)&&!isLab)return '點'; return isLab?'文字':'線條'; }
 /* 同一類的東西：改好一個可以套用到全部 */
-function group(id,F,isLab){ const L=isLab?F.L:F.P, pat=[/^n:/,/^[A-Z]'?[A-Z]'?$/,/^an[A-Z]+l$/,/^an[A-Z]+$/,/^g[A-Z]/,/^s[A-Za-z]{1,2}$/,/^[A-Z]'?$/,/^r[01]+$/,/^o\d$/,/^v\d+l?$/,/^[XZEV]\d+l$/,/^[XZEV]\d+$/,/^p\d+$/,/^t\d+$/,/^b\d+$/,/^e\d+$/,/^l\d$/,/^bx/,/^p:?[A-Z]/,/^g\dv\d$/].find(r=>r.test(id)); if(!pat)return []; const r=[...new Set(L.map(x=>x.id).filter(x=>pat.test(x)&&!/^t[xy]/.test(x)&&!['P','O','U'].includes(x)||x===id))]; return r.length>1?r:[]; }
+function group(id,F,isLab,k){ if(EXT[k])return EXT[k].group(id,F,isLab); const L=isLab?F.L:F.P, pat=[/^n:/,/^[A-Z]'?[A-Z]'?$/,/^an[A-Z]+l$/,/^an[A-Z]+$/,/^g[A-Z]/,/^s[A-Za-z]{1,2}$/,/^[A-Z]'?$/,/^r[01]+$/,/^o\d$/,/^v\d+l?$/,/^[XZEV]\d+l$/,/^[XZEV]\d+$/,/^p\d+$/,/^t\d+$/,/^b\d+$/,/^e\d+$/,/^l\d$/,/^bx/,/^p:?[A-Z]/,/^g\dv\d$/].find(r=>r.test(id)); if(!pat)return []; const r=[...new Set(L.map(x=>x.id).filter(x=>pat.test(x)&&!/^t[xy]/.test(x)&&!['P','O','U'].includes(x)||x===id))]; return r.length>1?r:[]; }
 /* 跳出的小窗裡，每種東西自己的選項 */
-function extra(id,k,S){ const L=['line','dist','box'].includes(k), stat=['bar','hist','norm'].includes(k), W=[[1,'細'],[2,'中'],[3,'粗']];
+function extra(id,k,S){ if(EXT[k]){const n=EXT[k].extra(id,S);if(n)return n;} const L=['line','dist','box'].includes(k), stat=['bar','hist','norm'].includes(k), W=[[1,'細'],[2,'中'],[3,'粗']];
   if(id==='axis'){ if(k==='space')return row('箭頭',seg('arrow',ARW(),'箭頭樣式'))+chk('tick','刻度'); return row('箭頭',seg('ax.arrow',ARW(),'箭頭樣式'))+(stat?'':row('方向',seg('ax.both',[['false','單邊'],['true','兩端']],'箭頭方向')))+row('粗細',seg('ax.w',W,'粗細'))+(k==='norm'?'':chk('ax.ticks','刻度線')+(L?'':chk('ax.grid','格線')))+'<button class="p" data-a="more">更多設定</button>'; }
   if(id==='grid'&&!stat)return row('橫向間隔',seg('ax.dx',[['1','1'],['2','2'],['1/2','½'],['pi/2','π/2']],'間隔'))+row('縱向間隔',seg('ax.dy',[['1','1'],['2','2'],['1/2','½'],['pi/2','π/2']],'間隔'));
   if(/^t[xy]-?\d/.test(id)&&!stat)return row('數字',seg('ax.nums',[['all','每格'],['some','指定'],['none','不標']],'數字'));
@@ -173,5 +176,5 @@ const ACT={ view:S=>{S.el=20;S.az=115;}, reg:S=>{try{S.h=Fig.nice(num(S.a)*Math.
  fit:(S,k)=>{const f=(lo,hi)=>{const w=Math.max(hi-lo,1e-9),d=[1,2,5,10].map(m=>m*10**Math.floor(Math.log10(w/6))).find(d=>w/d<=9)||w/6,r=v=>String(+v.toPrecision(8));return[r(Math.floor(lo/d)*d-d*.5),r(Math.ceil(hi/d)*d+d*.9),r(d)];}; const N=s=>String(s).split(/[,，、\s]+/).filter(Boolean).map(t=>{try{return num(t);}catch(e){return NaN;}}).filter(v=>!isNaN(v));
   if(k==='box'){const v=S.groups.flatMap(g=>N(g.d));if(v.length)[S.ax.x0,S.ax.x1,S.ax.dx]=f(Math.min(...v),Math.max(...v));}
   else{const P=S.data.split(/\n|;|；/).map(N).filter(p=>p.length===2);if(!P.length)return;const X=P.map(p=>p[0]),Y=P.map(p=>p[1]);[S.ax.x0,S.ax.x1,S.ax.dx]=f(Math.min(...X),Math.max(...X));[S.ax.y0,S.ax.y1,S.ax.dy]=f(Math.min(...Y),Math.max(...Y));const r=(num(S.ax.x1)-num(S.ax.x0))/(num(S.ax.y1)-num(S.ax.y0))*.75;S.ax.ratio=String(+r.toPrecision(3));S.ax.ratioFit=1;} } };
-return {T,setExpr,DEFS,CAT,VAR,TITLE,key,pick,TPL,MAX,PANEL,axisPanel,hasAx,name,group,extra,DRAG,HINT,ACT,row,seg,chk,esc,mx,FGROUP};
+return {H:{row,seg,chk,inp,mi,err,eq,note,fs,rng,esc,add,rm,size,tg,mx,ARW},EXT,T,setExpr,DEFS,CAT,VAR,TITLE,key,pick,TPL,MAX,PANEL,axisPanel,hasAx,name,group,extra,DRAG,HINT,ACT,row,seg,chk,esc,mx,FGROUP};
 })();

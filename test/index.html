@@ -106,12 +106,18 @@ body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}na
 #pop .pf{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}#pop .t{min-height:38px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px;font-size:14px}
 @media(hover:hover){polyline[data-id]:hover,polygon[data-id]:hover{stroke:#2340b82b}.ar:hover{fill:#2340b814}circle[data-id]:hover{fill:#2340b82b}}
 @media(max-width:600px){#pop{position:fixed;left:0;right:0;bottom:0;width:auto;border-radius:16px 16px 0 0;max-height:56vh;overflow:auto}.pal button{aspect-ratio:1.7}}
+#tools{background:var(--field);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:4px}#tools[hidden]{display:none}.tr{display:flex;flex-wrap:wrap;gap:4px 10px}.tg{display:flex;flex-wrap:wrap;align-items:center;gap:2px}.tg>span{font-size:13px;font-weight:700;color:var(--dim);padding:0 4px 0 0}
+#tools button{border:0;background:none;border-radius:8px;min-width:46px;min-height:46px;padding:4px 4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}#tools b{font-weight:500;font-size:13px;line-height:1.1;white-space:nowrap}#tools button:hover{background:var(--soft)}#tools button[aria-pressed=true]{background:var(--main);color:var(--onmain)}
+#tools svg{width:28px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}#tools svg .d{fill:currentColor;stroke:none}#tools svg text{fill:currentColor;stroke:none;font:italic 14px serif;text-anchor:middle}#tools svg .h{stroke:light-dark(#c22d1c,#ff8d7d);stroke-width:2.2}#tools button[aria-pressed=true] .h{stroke:light-dark(#ffd23f,#a11607)}
+#stage.free svg{touch-action:none;cursor:crosshair}#stage.free.pick svg{cursor:default}#stage.free:not(.pick) :is([data-id],[data-h],.lb){cursor:crosshair}#fov{pointer-events:none}.mkp{pointer-events:none}
+#sel button.t[aria-pressed=true]{background:var(--main);color:var(--onmain)}.rn{display:inline-flex;flex-wrap:wrap;gap:4px;margin-right:6px}.fr{flex-wrap:nowrap}.fr .x2{margin-left:auto;flex:none}.lk{border:0;background:none;color:var(--main);text-align:left;min-height:38px;padding:0 4px;flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr .f.s{width:54px}
+@media(max-width:760px){#tools{padding:4px}.tg,.tg>span,#tools button{flex:none}.tr,.tg{flex-wrap:nowrap}.tr{overflow-x:auto;scrollbar-width:none}.tg>span{white-space:nowrap}#tools button{min-width:48px}}
 </style></head><body>
-<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.0.7</span></p>
+<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.1.0</span></p>
 <div class="b"><button id="undo">上一步</button><button id="redo">下一步</button><button id="stu" aria-pressed="false">看學生版</button><button id="bw" aria-pressed="false">看黑白印刷</button><button id="reset">回到範例</button><button id="cancel" hidden>取消</button><button id="done" class="go" hidden>放進去</button></div></header>
 <div id="app">
 <nav aria-label="選圖形"><details id="cat" open><summary>選圖形</summary><div class="cats" id="cats"></div></details></nav>
-<main><div id="sel" aria-live="polite"></div><div id="stage"><svg id="svg" role="img" aria-label="圖形"></svg><div id="lbs"></div></div><div id="info"></div><section id="tex"><label class="c"><input type="checkbox" id="texon">顯示這張圖的 TikZ，可複製貼進圖庫</label>
+<main><div id="tools" role="toolbar" aria-label="畫圖工具" hidden></div><div id="sel" aria-live="polite"></div><div id="stage"><svg id="svg" role="img" aria-label="圖形"></svg><div id="lbs"></div></div><div id="info"></div><section id="tex"><label class="c"><input type="checkbox" id="texon">顯示這張圖的 TikZ，可複製貼進圖庫</label>
 <div id="code" hidden><button class="p" id="copy">複製</button> <span id="copied" class="note"></span><p class="note" style="margin:8px 0 0">放進自己的 LaTeX 檔時，需要 tikz 套件和 arrows.meta 函式庫；標籤有中文時要用 xeCJK，分段函數要 amsmath，向量用 \vv。</p><pre id="pre"></pre></div></section></main>
 <aside id="panel" aria-label="條件"></aside>
 </div>
@@ -120,9 +126,10 @@ body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}na
 <div id="fxtip" aria-hidden="true" hidden></div>
 <div id="ms" aria-hidden="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script src="figure.js?v=1.0.7"></script>
-<script src="kinds.js?v=1.0.7"></script>
-<script src="panels.js?v=1.0.7"></script>
-<script src="editor.js?v=1.0.7"></script>
-<script src="app.js?v=1.0.7"></script>
+<script src="figure.js?v=1.1.0"></script>
+<script src="kinds.js?v=1.1.0"></script>
+<script src="panels.js?v=1.1.0"></script>
+<script src="free.js?v=1.1.0"></script>
+<script src="editor.js?v=1.1.0"></script>
+<script src="app.js?v=1.1.0"></script>
 </body></html>

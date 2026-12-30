@@ -195,7 +195,7 @@ const Fig = (() => {
     const inA=(L,x,y)=>{let n=0;for(const l of L)for(let i=0,j=l.length-1;i<l.length;j=i++)if((l[i][1]>y)!==(l[j][1]>y)&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])n^=1;return n;};
     F.pads=HA.length?F.L.filter(l=>{const R=rect(l,l.c0,.04);return HA.some(L=>[0,.25,.5,.75,1].some(u=>[0,.5,1].some(v=>inA(L,R[0]+(R[2]-R[0])*u,R[1]+(R[3]-R[1])*v))));}).map(l=>({l,r:rect(l,l.c0,.04)})):[];
     { let b=[1e9,1e9,-1e9,-1e9]; const inc=(x,y)=>{b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)];};
-      F.P.forEach(p=>p.ghost||p.pts.forEach(q=>inc(...cm(F,q)))); F.L.forEach(l=>{const r=rect(l,l.c0);inc(r[0],r[1]);inc(r[2],r[3]);}); F.tight=[b[0]-.25,b[1]-.25,b[2]+.25,b[3]+.25]; const T=F.tight,B=F.box; F.box=B?[Math.min(B[0],T[0]),Math.min(B[1],T[1]),Math.max(B[2],T[2]),Math.max(B[3],T[3])]:T; }
+      F.P.forEach(p=>p.ghost||p.pts.forEach(q=>inc(...cm(F,q)))); F.L.forEach(l=>{const r=rect(l,l.c0);inc(r[0],r[1]);inc(r[2],r[3]);}); if(b[0]>b[2])b=[0,0,1,1]; F.tight=[b[0]-.25,b[1]-.25,b[2]+.25,b[3]+.25]; const T=F.tight,B=F.box; F.box=B?[Math.min(B[0],T[0]),Math.min(B[1],T[1]),Math.max(B[2],T[2]),Math.max(B[3],T[3])]:T; }
     return F;
   }
 
