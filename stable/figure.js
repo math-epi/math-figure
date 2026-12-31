@@ -1,3 +1,9 @@
+/*! 數學圖形工具 math-figure
+ * mathedu.tw @math.epi 提供　© 2026 math.epi　版權所有
+ * 使用規則：可內嵌到任何網頁程式使用，但必須標示來源「mathedu.tw @math.epi 提供」（工具畫面右上方會固定顯示，請勿移除）；
+ * 不得營利或商業使用，不得複製後當作自己的作品。程式碼裡標有「© math.epi」的註解請保留。
+ * 第三方：KaTeX（MIT）執行時由 CDN 載入，授權聲明見 THIRD-PARTY.md。
+ */
 /* 圖形核心：條件 → 一份「圖元清單」→ 同一份清單畫成畫面（SVG）和 TikZ，兩邊才會一致。
    不碰 DOM，除了 measure()（量標籤大小）由 app.js 傳進來。 */
 const Fig = (() => {
@@ -94,9 +100,21 @@ const Fig = (() => {
   // 中文旁邊的空格放在 \text 外面，編 PDF 時才不會被吃掉
   const HAN='\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef';
   const spTex=s=>s.replace(/\\text\{([^{}]*)\}/g,(m,t)=>{if(!new RegExp('['+HAN+']').test(t)||!t.trim())return m;const b=/^\s/.test(t),e=/\s$/.test(t);return (b?'\\ ':'')+'\\text{'+t.trim().replace(new RegExp('(['+HAN+'])\\s+(?=['+HAN+'])','g'),'$1}\\ \\text{')+'}'+(e?'\\ ':'');});
+  // 直接打 LaTeX 的文字：中文補上 \text，沒跳脫的 $ % # 補上反斜線，不然編 PDF 時字會不見
+  const rawTex=s=>spTex(s.replace(new RegExp('\\\\(?:text[a-z]*|mbox)\\{[^{}]*\\}|\\\\[^]|[$%#]| *['+HAN+']+(?: +['+HAN+']+)* *','g'),m=>m[0]==='\\'?m:/[$%#]/.test(m)?'\\'+m:'\\text{'+m+'}'));
+  // 老師照 LaTeX 習慣用 $…$、\(…\) 包住算式：去掉記號，外面當文字、裡面當算式。$100 到 $200 這種金額不算
+  function dollars(s) {
+    const R=[]; let t='',i=0; const find=(q,k)=>{for(;k<s.length;k++){if(s.startsWith(q,k))return k;if(s[k]==='\\')k++;}return -1;};
+    while(i<s.length){ const q=s.startsWith('$$',i)?['$$','$$']:s[i]==='$'?['$','$']:s.startsWith('\\(',i)?['\\(','\\)']:s.startsWith('\\[',i)?['\\[','\\]']:null;
+      if(q){ const e=find(q[1],i+q[0].length), m=e<0?'':s.slice(i+q[0].length,e); if(m.trim()&&(q[0]!=='$'||m.includes('\\')||!/^\s|\s$/.test(m)&&!new RegExp('['+HAN+']').test(m)&&!/\d/.test(s[e+1]||''))){R.push([t,m.trim()]);t='';i=e+q[1].length;continue;} }
+      const n=s[i]==='\\'?2:1; t+=s.slice(i,i+n); i+=n; }
+    if(!R.length)return null; R.push([t,'']);
+    return R.map(([a,b],k)=>(a.trim()?(k&&/^\s/.test(a)?'\\ ':'')+textTex(a)+(b&&/\s$/.test(a)?'\\ ':''):k&&b&&a?'\\ ':'')+(b?(/[\\{}]/.test(b)?rawTex(b):textTex(b)):'')).join('');
+  }
   function textTex(s) {
     s=String(s).trim(); if(!s)return '';
-    if(s.includes('\\'))return spTex(s);
+    if(/\$|\\[([]/.test(s)){const d=dollars(s);if(d!==null)return d;}
+    if(s.includes('\\'))return rawTex(s);
     s=s.replace(/[Ａ-Ｚａ-ｚ０-９＋－＝／＾＿＜＞]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[−–]/g,'-').replace(/[{}#%&$~]/g,c=>c==='~'?' ':'\\'+c);
     const CJ='[\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef\\u3000-\\u30ff]+';
     return s.split(new RegExp('('+CJ+')')).map((t,i)=>i%2?'\\text{'+t+'}':(i&&/^ +\S/.test(t)?'\\ ':'')+mathTex(t.trim())+(/\S +$/.test(t)||i&&/^ +$/.test(t)?'\\ ':'')).join('');
@@ -159,20 +177,28 @@ const Fig = (() => {
   const DIR={e:[1,0],ne:[1,1],n:[0,1],nw:[-1,1],w:[-1,0],sw:[-1,-1],s:[0,-1],se:[1,-1],c:[0,0]};
   const cm=(F,p)=>{const q=F.proj(p.m);return [q[0]+p.ox,q[1]+p.oy];};
   function hits(r,a,b){ let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1]; for(const [p,q] of [[-dx,a[0]-r[0]],[dx,r[2]-a[0]],[-dy,a[1]-r[1]],[dy,r[3]-a[1]]]){ if(p===0){if(q<0)return 0;}else{const u=q/p;if(p<0){if(u>t1)return 0;if(u>t0)t0=u;}else{if(u<t0)return 0;if(u<t1)t1=u;}} } return Math.hypot(dx,dy)*(t1-t0); }
-  function layout(F,S,measure) {
-    const fs=S.fs*PT; const rects=[]; const segs=F.P.filter(p=>!p.light&&!p.dot&&!p.area&&!p.ghost).map(p=>({w:p.id==='axis'?(p.tick?1:2):p.id==='drop'||p.id==='proj'?1.5:4,p:p.pts.map(q=>cm(F,q))}));
-    const dots=F.P.filter(p=>p.dot&&!p.ghost).map(p=>{const c=cm(F,p.pts[0]);return [c[0]-.1,c[1]-.1,c[0]+.1,c[1]+.1];});
+  function layout(F,S,measure,K={}) { // K：線條、箭頭放大的倍率，標籤要跟著離遠一點
+    const ln=K.line||1, mk=K.mark||1, dr=.03+.07*mk, far=(ln-1)*.4*PT;
+    const fs=S.fs*PT; const rects=[]; const segs=F.P.filter(p=>!p.light&&!p.dot&&!p.area&&!p.ghost).map(p=>({w:p.id==='axis'?(p.tick?1:2):p.id==='drop'||p.id==='proj'?1.5:4,p:(p.closed&&F.L.some(l=>l.own)?[...p.pts,p.pts[0]]:p.pts).map(q=>cm(F,q))}));
+    const dots=F.P.filter(p=>p.dot&&!p.ghost).map(p=>{const c=cm(F,p.pts[0]);return [c[0]-dr,c[1]-dr,c[0]+dr,c[1]+dr];});
+    if(mk>1)F.P.forEach(p=>{if(!p.tip||p.tip==='none')return;const q=p.pts.map(m=>cm(F,m)),n=q.length-1,z=tipSize(p.s.w),t=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,k=z.L*PT*mk/2,c=[b[0]-(b[0]-a[0])/L*k,b[1]-(b[1]-a[1])/L*k],g=z.W*PT*mk/2;dots.push([c[0]-g,c[1]-g,c[0]+g,c[1]+g]);};if(p.tipE===undefined||p.tipE)t(q[n-1],q[n]);if(p.tipS===undefined?p.both:p.tipS)t(q[1],q[0]);});
     const rect=(l,c,g=0)=>[c[0]-l.w/2-g,c[1]-l.ht/2-g,c[0]+l.w/2+g,c[1]+l.ht/2+g];
     const ov=(a,b)=>{const x=Math.min(a[2],b[2])-Math.max(a[0],b[0]),y=Math.min(a[3],b[3])-Math.max(a[1],b[1]);return x>0&&y>0?x*y:0;};
     const near=(a,b,g)=>ov([a[0]-g,a[1]-g,a[2]+g,a[3]+g],b)>0;
     F.L.forEach(l=>{const m=measure(l.tex);l.w=m.w*fs;l.h0=(m.h+m.d)*fs;l.ht=l.h0+(/\\[dt]?frac/.test(l.tex)?.45*fs:0);/* 考卷的數學字型 STIX Two 分數比畫面高約 .45 字，先留空間；h0 是畫面上的高 */});
+    // 一整排的字（常態曲線的 μ±σ、統計圖的項目、三視圖的名稱）放大後會疊在一起：整排一起縮小（只給 render.js 用）
+    if(K.out)for(const f of [l=>(S.sig!==undefined||S.w!==undefined&&S.vals!==undefined)&&l.fix&&l.num==='x',l=>/^b\d+$/.test(l.id)&&l.dirs&&l.dirs[0]==='s',l=>/^v[tfr]l$/.test(l.id)]){ const A=F.L.filter(f).map(l=>[cm(F,l.at[0])[0],l]).sort((a,b)=>a[0]-b[0]); let z=1; A.forEach(([x,l],i)=>{if(i)z=Math.min(z,(x-A[i-1][0])/((l.w+A[i-1][1].w)/2+.24*fs+.1));}); if(z<1&&z>0){z=Math.max(z,.5);A.forEach(([,l])=>{l.fz=z;l.w*=z;l.h0*=z;l.ht*=z;});} }
     const pins=S.pos||{};
     const put=(l,c)=>{const a=cm(F,l.at0);l.c0=c;l.off=[c[0]-a[0],c[1]-a[1]];rects.push(rect(l,c));};
     // 拖過的先放，其他標籤會讓開
     F.L.filter(l=>pins[l.id]||l.note).forEach(l=>{l.at0=l.at[0];const a=cm(F,l.at0),q=!l.note&&pins[l.id]||[0,0];l.pinned=1;put(l,[a[0]+q[0],a[1]+q[1]]);});
     // 數字：一定要的先放，擠不下的省略
-    const nums=F.L.filter(l=>l.fix).sort((a,b)=>(b.keep||0)-(a.keep||0)); let dropped=0;
-    const place=(l,last)=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-l.w/2,a[1]]:[a[0],a[1]-.19-l.ht/2];
+    // 字放大後軸上的數字太擠：固定間隔省略，不要有的留有的不留（只給 render.js 用）
+    if(K.out)for(const k of ['x','y']){const i=k==='x'?0:1,A=F.L.filter(l=>l.fix&&!l.keep&&l.num===k&&!pins[l.id]).sort((a,b)=>a.at[0].m[i]-b.at[0].m[i]);if(A.length<3)continue;
+      const C=A.map(l=>cm(F,l.at[0])[i]),gap=Math.min(...C.slice(1).map((v,j)=>v-C[j])),need=Math.max(...A.map(l=>i?l.h0:l.w))+(i?.12:.3)*fs; if(gap<=0||gap>=need)continue; const V=A.map(l=>l.at[0].m[i]),d=Math.min(...V.slice(1).map((v,j)=>v-V[j])),n=[2,5,10,20,50,100].find(n=>n*gap>=need)||100;
+      A.forEach((l,j)=>{const q=V[j]/d;if(Math.abs(q-Math.round(q))<1e-6?Math.round(q)%n:j%n)l.skip=1;});}
+    const nums=F.L.filter(l=>l.fix&&!l.skip).sort((a,b)=>(b.keep||0)-(a.keep||0)); let dropped=0;
+    const place=(l,last)=>{l.at0=l.at[0];const a=cm(F,l.at0);let c=l.num==='y'?[a[0]-.17-far-l.w/2,a[1]]:[a[0],a[1]-.19-far-l.ht/2];
       // 被曲線或虛線壓到時，換到旁邊或軸的另一側
       const over=q=>{const R=rect(l,q,.05);let v=0;for(const s of segs)for(let i=1;i<s.p.length;i++)v+=hits(R,s.p[i-1],s.p[i]);return v;};
       if(over(c)>.02){ const b=l.num==='y',g=.09,X=l.w/2+g,Y=l.ht/2+g, C=b?[[-.17-l.w/2,Y],[-.17-l.w/2,-Y],[.17+l.w/2,0],[.17+l.w/2,Y],[.17+l.w/2,-Y]]:[[-X,-Y-.06],[X,-Y-.06],[0,Y+.1],[-X,Y+.04],[X,Y+.04]];
@@ -182,22 +208,36 @@ const Fig = (() => {
       if(rects.some(r=>near(rect(l,c),r,.05))){ if(!l.keep){l.skip=1;dropped++;return;} } put(l,c); }; nums.forEach(l=>place(l));
     F.dropped=dropped;
     const rest=F.L.filter(l=>!l.fix&&!l.note&&!pins[l.id]).sort((a,b)=>(b.first||0)-(a.first||0)||(a.late||0)-(b.late||0));
-    rest.forEach(l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
+    // K.out：太長或壓到線的標籤可以改放在整張圖的上方或下方；只限曲線、直線的式子，點的標籤要留在點旁邊（只給 render.js 用，工作台的圖不變）
+    let gb=null; if(K.out){gb=[1e9,1e9,-1e9,-1e9];F.P.forEach(p=>p.ghost||p.pts.forEach(q=>{const c=cm(F,q);gb=[Math.min(gb[0],c[0]),Math.min(gb[1],c[1]),Math.max(gb[2],c[0]),Math.max(gb[3],c[1])];}));if(gb[0]>=gb[2])gb=null;}
+    // own：點擠在一起的圖，標籤要離自己的點最近，不然會看錯是哪一點
+    if(K.out&&S.foci!==undefined)F.L.forEach(l=>{if(l.dirs&&l.at.length===1&&/l$/.test(l.id)&&l.id!=='radl'&&l.id!=='dirl'&&l.id!=='curvel')l.lead=1;});
+    const mine=F.L.filter(l=>l.own).map(l=>[l,cm(F,l.at[0])]), dR=(R,a)=>Math.hypot(Math.max(R[0]-a[0],0,a[0]-R[2]),Math.max(R[1]-a[1],0,a[1]-R[3]));
+    const seat=l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
       const dl=l.dirs?all.map(d=>DIR[d]):(l.inside?[0,.3,-.3]:[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]).map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);
       l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0,.15]:[0,.12,.3,.55,.8,1.1])dl.forEach((d,di)=>{
         // 標籤的邊緣（不是中心）離點固定距離
-        const u=l.dirs?d:d, n=Math.hypot(...u)||1, ux=u[0]/n, uy=u[1]/n, g=l.gap+r;
+        const u=l.dirs?d:d, n=Math.hypot(...u)||1, ux=u[0]/n, uy=u[1]/n, g=l.gap+far+r;
         const c=l.dirs?[a[0]+d[0]*(l.w/2+(d[1]?g*.6:g)),a[1]+d[1]*(l.ht/2+(d[0]?g*.6:g))]
           :(()=>{const k=Math.min(Math.abs(ux)>1e-6?(l.w/2)/Math.abs(ux):1e9,Math.abs(uy)>1e-6?(l.ht/2)/Math.abs(uy):1e9);return [a[0]+ux*(k+g),a[1]+uy*(k+g)];})();
         let cost=di*.06+ai*.25+r*1.6+(di>=own?.6:0); const R=rect(l,c,.05);
         for(const q of rects){const o=ov(R,q);if(o)cost+=30+o*40;} for(const q of dots)if(ov(R,q))cost+=12;
         for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2)*2;}
+        if(l.own){cost+=r*1;const d0=dR(R,a);for(const [z,b] of mine)if(z!==l&&Math.hypot(b[0]-a[0],b[1]-a[1])>1e-6&&dR(R,b)<d0+.1)cost+=9;}
+        if(gb&&l.at.length>2)cost+=8*Math.max(0,(Math.max(0,gb[0]-R[0])+Math.max(0,R[2]-gb[2]))/(gb[2]-gb[0])-.12);
         if(cost<bc-1e-9){bc=cost;best=[p,c];} });});
+      if(gb&&l.at.length>2&&bc>2.2&&!l.stay&&!l.inside&&!l.box&&!l.first&&l.w>2.5*fs){ const a=cm(F,l.at[0]),lo=gb[0]+l.w/2,hi=gb[2]-l.w/2,X=lo>hi?[(gb[0]+gb[2])/2]:Array.from({length:13},(q,i)=>lo+(hi-lo)*i/12);
+        for(const up of [1,0])for(let k=0;k<8;k++)for(const x of X){const c=[x,up?gb[3]+.12+far+l.ht/2+k*.25*fs:gb[1]-.12-far-l.ht/2-k*.25*fs],R=rect(l,c,.05);let cost=1.6+(up?0:.3)+k*.12+Math.abs(x-a[0])/(gb[2]-gb[0])*.8;
+          for(const q of rects){const o=ov(R,q);if(o)cost+=30+o*40;} for(const q of dots)if(ov(R,q))cost+=12; if(cost<bc-1e-9){bc=cost;best=[l.at[0],c];}} }
       l.at0=best[0]; let c=best[1];
       // 有範圍的標籤（文氏圖的集合名稱）太長時，移回範圍裡，再往上避開線
       if(l.box){const [p,q]=l.box.map(m=>cm(F,m)),x=l.w>q[0]-p[0]?(p[0]+q[0])/2:Math.max(p[0]+l.w/2,Math.min(q[0]-l.w/2,c[0])); if(Math.abs(x-c[0])>1e-6){const hit=y=>{const R=rect(l,[x,y],.05);return segs.some(s=>s.p.some((v,i)=>i&&hits(R,s.p[i-1],v)));};let y=c[1];while(hit(y)&&y+l.ht/2+.05<q[1])y+=.03;c=[x,y];}}
-      put(l,c); });
+      put(l,c); l.rc=rects[rects.length-1]; }; rest.forEach(seat);
+    // 都放好後，每個再重找一次更好的位置
+    if(mine.length)for(let k=0;k<3;k++){const O=rest.filter(l=>l.own),Q=rest.filter(l=>!l.own),out=l=>rects.splice(rects.indexOf(l.rc),1);Q.filter(l=>l.late).forEach(out);O.forEach(l=>{out(l);seat(l);});Q.forEach(l=>{if(!l.late)out(l);seat(l);});}
     F.L=F.L.filter(l=>!l.skip);
+    // 還是離得遠的，畫一條細線連到自己的點
+    F.P=F.P.filter(p=>p.id!=='lead'); if(!((S.st||{}).lead||{}).hide)for(const l of F.L){if(!l.own&&!l.lead||l.pinned||!l.c0)continue;const a=cm(F,l.at[0]),R=rect(l,l.c0),d=dR(R,a);if(d<.5)continue;const e=[Math.max(R[0]+.1,Math.min(R[2]-.1,a[0])),Math.max(R[1],Math.min(R[3],a[1]))],v=[e[0]-a[0],e[1]-a[1]],n=Math.hypot(...v),p=k=>({...l.at[0],ox:(l.at[0].ox||0)+v[0]/n*k,oy:(l.at[0].oy||0)+v[1]/n*k});F.P.push({id:'lead',pts:[p(.09),p(n-.05)],s:{c:'y',w:1,d:'s',...((S.st||{}).lead||{})}});}
     // 字落在斜線區裡：先在斜線上墊一塊白底，線和字再畫上去
     const HA=F.P.filter(p=>p.area&&p.s.f!=='l').map(p=>p.loops.map(l=>l.map(q=>cm(F,q))));
     const inA=(L,x,y)=>{let n=0;for(const l of L)for(let i=0,j=l.length-1;i<l.length;j=i++)if((l[i][1]>y)!==(l[j][1]>y)&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])n^=1;return n;};

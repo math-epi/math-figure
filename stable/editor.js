@@ -1,3 +1,9 @@
+/*! 數學圖形工具 math-figure
+ * mathedu.tw @math.epi 提供　© 2026 math.epi　版權所有
+ * 使用規則：可內嵌到任何網頁程式使用，但必須標示來源「mathedu.tw @math.epi 提供」（工具畫面右上方會固定顯示，請勿移除）；
+ * 不得營利或商業使用，不得複製後當作自己的作品。程式碼裡標有「© math.epi」的註解請保留。
+ * 第三方：KaTeX（MIT）執行時由 CDN 載入，授權聲明見 THIRD-PARTY.md。
+ */
 /* 數學式編輯器（mathedu.tw @math.epi 提供）：第一次用到才載入。
    MathField.open(欄位, 目前的 LaTeX, 寫回去的函式) —— 編輯器對著一個看不見的替身欄位寫，畫面重畫時不會互相干擾。 */
 const MathField=(()=>{
