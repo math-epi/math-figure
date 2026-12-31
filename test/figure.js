@@ -94,9 +94,21 @@ const Fig = (() => {
   // 中文旁邊的空格放在 \text 外面，編 PDF 時才不會被吃掉
   const HAN='\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef';
   const spTex=s=>s.replace(/\\text\{([^{}]*)\}/g,(m,t)=>{if(!new RegExp('['+HAN+']').test(t)||!t.trim())return m;const b=/^\s/.test(t),e=/\s$/.test(t);return (b?'\\ ':'')+'\\text{'+t.trim().replace(new RegExp('(['+HAN+'])\\s+(?=['+HAN+'])','g'),'$1}\\ \\text{')+'}'+(e?'\\ ':'');});
+  // 直接打 LaTeX 的文字：中文補上 \text，沒跳脫的 $ % # 補上反斜線，不然編 PDF 時字會不見
+  const rawTex=s=>spTex(s.replace(new RegExp('\\\\(?:text[a-z]*|mbox)\\{[^{}]*\\}|\\\\[^]|[$%#]| *['+HAN+']+(?: +['+HAN+']+)* *','g'),m=>m[0]==='\\'?m:/[$%#]/.test(m)?'\\'+m:'\\text{'+m+'}'));
+  // 老師照 LaTeX 習慣用 $…$、\(…\) 包住算式：去掉記號，外面當文字、裡面當算式。$100 到 $200 這種金額不算
+  function dollars(s) {
+    const R=[]; let t='',i=0; const find=(q,k)=>{for(;k<s.length;k++){if(s.startsWith(q,k))return k;if(s[k]==='\\')k++;}return -1;};
+    while(i<s.length){ const q=s.startsWith('$$',i)?['$$','$$']:s[i]==='$'?['$','$']:s.startsWith('\\(',i)?['\\(','\\)']:s.startsWith('\\[',i)?['\\[','\\]']:null;
+      if(q){ const e=find(q[1],i+q[0].length), m=e<0?'':s.slice(i+q[0].length,e); if(m.trim()&&(q[0]!=='$'||m.includes('\\')||!/^\s|\s$/.test(m)&&!new RegExp('['+HAN+']').test(m)&&!/\d/.test(s[e+1]||''))){R.push([t,m.trim()]);t='';i=e+q[1].length;continue;} }
+      const n=s[i]==='\\'?2:1; t+=s.slice(i,i+n); i+=n; }
+    if(!R.length)return null; R.push([t,'']);
+    return R.map(([a,b],k)=>(a.trim()?(k&&/^\s/.test(a)?'\\ ':'')+textTex(a)+(b&&/\s$/.test(a)?'\\ ':''):k&&b&&a?'\\ ':'')+(b?(/[\\{}]/.test(b)?rawTex(b):textTex(b)):'')).join('');
+  }
   function textTex(s) {
     s=String(s).trim(); if(!s)return '';
-    if(s.includes('\\'))return spTex(s);
+    if(/\$|\\[([]/.test(s)){const d=dollars(s);if(d!==null)return d;}
+    if(s.includes('\\'))return rawTex(s);
     s=s.replace(/[Ａ-Ｚａ-ｚ０-９＋－＝／＾＿＜＞]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[−–]/g,'-').replace(/[{}#%&$~]/g,c=>c==='~'?' ':'\\'+c);
     const CJ='[\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef\\u3000-\\u30ff]+';
     return s.split(new RegExp('('+CJ+')')).map((t,i)=>i%2?'\\text{'+t+'}':(i&&/^ +\S/.test(t)?'\\ ':'')+mathTex(t.trim())+(/\S +$/.test(t)||i&&/^ +$/.test(t)?'\\ ':'')).join('');

@@ -88,6 +88,6 @@ function render(data,opt={}){
   return {svg,labels,width:W,height:H,fontSize:f,scale:s,title:TITLE[key(kind,S)],errors:Object.values(F.errs).filter(Boolean),dropped:F.dropped,
     get html(){return `<div class="mfig" style="width:${W}px;height:${H}px"><style>${CSS}</style>${svg}${labels.map(l=>`<span style="font-size:${l.size.toFixed(2)}px;transform:translate(${l.left.toFixed(2)}px,${l.top.toFixed(2)}px);color:${l.color}">${html(l.tex,O.macros)}</span>`).join('')}</div>`;}};
 }
-return {render,ready,fill,paint,texHtml:html,measureIn,macros:MACROS};
+return {render,ready,fill,paint,texHtml:html,texOk:t=>typeof katex==='undefined'||kx(t)!==null,measureIn,macros:MACROS};
 })();
 if(typeof window!=='undefined')window.MathFigure=MathFigure;

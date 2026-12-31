@@ -15,6 +15,7 @@ const change=(fn,k)=>mut(S=>{const has=Object.keys(S.txt).length,a=has&&autos();
 const go=(a,b)=>{if(!a.length)return;b.push(JSON.stringify(doc));doc=JSON.parse(a.pop());lastK=null;sel=null;closePop();Free.stop();render(true);};
 /* ---------- 量標籤 ---------- */
 const cache=new Map();
+const okc=new Map(), texOk=t=>{if(!okc.has(t))okc.set(t,MathFigure.texOk(t));return okc.get(t);};
 const html=MathFigure.texHtml, measure=t=>{if(!cache.has(t))cache.set(t,MathFigure.measureIn($('ms'),t));return cache.get(t);};
 /* ---------- 畫面 ---------- */
 let fig,view,sel=null,drag=null,tab='cond';
@@ -39,6 +40,7 @@ function draw(){
     return `<div class="lb${sel===l.id?' on':''}" data-l="${esc(l.id)}" style="font-size:${f.toFixed(2)}px;transform:translate(${x.toFixed(2)}px,${y.toFixed(2)}px);color:${css(l.c)}">${html(l.tex)}</div>`;}).join('');
   el.classList.toggle('solid',TURN.includes(doc.kind)); el.classList.toggle('free',fr); el.classList.toggle('pick',fr&&Free.tool==='sel'); Free.bar(); $('reset').textContent=fr?'全部清空':'回到範例';
   $('info').innerHTML=`<span>印出來約 ${(F.tight[2]-F.tight[0]).toFixed(1)} × ${(F.tight[3]-F.tight[1]).toFixed(1)} 公分</span>`+(F.info?`<span class="val">${esc(F.info)}</span>`:'')+(F.dropped?'<span>有些數字會擠在一起，已自動省略</span>':'')+[...new Set(F.notes)].map(n=>`<span style="color:var(--hot)">${esc(n)}</span>`).join('');
+  if(F.L.some(l=>!texOk(l.tex)))$('info').innerHTML+='<span style="color:var(--hot)">有文字裡的算式看不懂，印出來會不一樣，請改一下。</span>';
   if($('texon').checked)$('pre').textContent=Fig.tikz(F,S,doc.bw);
 }
 /* ---------- 點圖上的東西，旁邊跳出選項 ---------- */
@@ -53,7 +55,7 @@ const LINK={meet:['msh','meetl'],tangent:['tl'],curve:['cl'],P:['Pl'],VO:['h','r
 const linked=id=>{const all=new Set([...fig.P,...fig.L].map(x=>x.id));return [id,...(LINK[id]||[]),...['l','r','x','t'].map(c=>id+c),...(/^s\d+$/.test(id)?['l'+id]:[])].filter((i,k,a)=>(k===0||all.has(i))&&a.indexOf(i)===k).map(stId);};
 const noteOf=(S,id)=>(S.notes||[]).find(q=>q.id===id);
 // 自己加的文字：先放在圖的正下方，再讓老師拖到要的位置
-function addNote(){ closePop(); const k=doc.kind,S=doc[k],R=Fig.noteRef(fig,S,k),t=fig.tight,c=[(t[0]+t[2])/2,t[1]],id='note'+(1+Math.max(0,...(S.notes||[]).map(q=>+q.id.slice(4)))); mut(S=>{S.notes=[...(S.notes||[]),{id,s:'文字',...atNote(R,c)}];delete S.st[id];}); pickLab(id,true); }
+function addNote(){ closePop(); const k=doc.kind,S=doc[k],R=Fig.noteRef(fig,S,k),t=fig.tight,c=[(t[0]+t[2])/2,t[1]-.15],id='note'+(1+Math.max(0,...(S.notes||[]).map(q=>+q.id.slice(4)))); mut(S=>{S.notes=[...(S.notes||[]),{id,s:'文字',...atNote(R,c)}];delete S.st[id];}); pickLab(id,true); }
 const atNote=(R,c)=>({x:+((c[0]-R.o[0])/R.s[0]).toPrecision(5),y:+((c[1]-R.o[1])/R.s[1]).toPrecision(5)});
 const killNote=id=>{sel=null;closePop();mut(S=>{S.notes=S.notes.filter(q=>q.id!==id);delete S.st[id];});};
 function pickLab(id,focus){ sel=id; closePop(); const lb=[...document.querySelectorAll('.lb')].find(x=>x.dataset.l===id); if(!lb)return; const r=lb.getBoundingClientRect(); pop={left:r.left,right:r.right,top:r.top,bottom:r.bottom}; render(); if(focus&&$('ltxt')){$('ltxt').focus({preventScroll:innerWidth>600});$('ltxt').select();} }
@@ -125,7 +127,7 @@ let gone=null;
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return; const D=b.dataset;
   if(D.del){const L=favs();gone=L.splice(+D.del,1)[0];saveFav(L);drawFav('已刪掉「'+esc(gone.name)+'」 <button class="p" data-back="1">放回來</button>');return;}
   if(D.back){const L=favs();L.push(gone);saveFav(L);drawFav();return;}
-  if(D.fav){const q=favs()[+D.fav];if(!q)return;push();doc.kind=q.kind;doc[q.kind]=fill(q.kind,q.S);} else if(D.go){const [k,f]=D.go.split(':');push();doc.kind=k;if(f&&f!==doc[k][VAR[k]])FigUI.pick(k,f,doc[k]);} else return;
+  if(D.fav){const q=favs()[+D.fav];if(!q)return;if(!known(q)){drawFav('「'+esc(q.name)+'」是用比較新的版本畫的，這一版打不開。');return;}push();doc.kind=q.kind;doc[q.kind]=fill(q.kind,q.S);} else if(D.go){const [k,f]=D.go.split(':');push();doc.kind=k;if(f&&f!==doc[k][VAR[k]])FigUI.pick(k,f,doc[k]);} else return;
   sel=null;tab='cond';closePop();Free.reset();if(innerWidth<=1120)$('cat').open=false;render(true);});
 /* ---------- 右邊的條件 ---------- */
 const get=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o), set=(o,p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((a,q)=>a[q],o)[l]=v;};
@@ -164,7 +166,7 @@ document.addEventListener('focusout',()=>tip());document.addEventListener('input
 const hint=t=>{$('sel').innerHTML='<span class="hint" style="color:var(--hot)">'+t+'</span>';};
 function openMath(id){ const el=$(id);if(!el)return; tip(); if(!fxUsed){fxUsed=true;try{localStorage.setItem(FXU,'1');}catch(e){}glow();} const p=el.dataset.p,k=doc.kind,lid=sel,v=el.value;
   const put=s=>{ if(doc.kind!==k)return; if(k==='free'&&/^pts\.\d+\.n$/.test(p))return change(S=>{Free.rename(S,p,s);}); if(id==='ltxt')return setTxt(lid,s); const q=p.split('.');q.pop();if(q.length&&get(doc[k],q.join('.'))==null)return; change(S=>set(S,p,s)); };
-  MathField.open(el.closest('.mx'),v.trim()?Fig.textTex(v):'',t=>{ if(window.katex&&!kx(t)){hint('這個式子圖上畫不出來，沒有放進去。請換個寫法再試。');return;} put(friendly(t)); showMath(); })
+  MathField.open(el.closest('.mx'),v.trim()?Fig.textTex(v):'',t=>{ if(!MathFigure.texOk(t)){hint('這個式子圖上畫不出來，沒有放進去。請換個寫法再試。');return;} put(friendly(t)); showMath(); })
    .catch(()=>hint('數學式編輯器載入不了，請檢查網路後再按一次。')); }
 const own=(S,id,v)=>{const q=noteOf(S,id);if(q){q.s=v;return true;}const x=FigUI.EXT[doc.kind];return !!(x&&x.txt(S,id,v));};
 function setTxt(id,v){ if(noteOf(doc[doc.kind],id))mut(S=>own(S,id,v.trim()?v:'文字')); else if(FigUI.EXT[doc.kind]&&Free.base(id))mut(S=>own(S,id,v)); else if(v.trim())mut(S=>{if(id==='nx'&&S.ax)S.ax.lx=v;else if(id==='ny'&&S.ax)S.ax.ly=v;else S.txt[id]=v;}); else mut(S=>{if(id==='nx'&&S.ax)S.ax.lx='x';else if(id==='ny'&&S.ax)S.ax.ly='y';else delete S.txt[id];}); if(sel===id)selbar(true); }
@@ -246,16 +248,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.
 st.addEventListener('pointerleave',()=>{if(doc.kind==='free'&&!drag&&!Free.busy)Free.leave();});
 /* ---------- 存起來的條件：舊檔缺的欄位補上預設值 ---------- */
 const fill=MathFigure.fill;
+// 比較新的版本才有的圖種或畫法，這一版打不開
+const known=q=>{try{return !!PANEL[q.kind]&&!!DEFS()[q.kind]&&(!VAR[q.kind]||!q.S||q.S[VAR[q.kind]]===undefined||!!TITLE[key(q.kind,q.S)]);}catch(e){return false;}};
 const load=s=>{const d=DEF();for(const k in d)if(s[k]!==undefined)d[k]=typeof d[k]==='object'?fill(k,s[k]):s[k];if(!PANEL[d.kind])d.kind='func';return d;};
 /* ---------- 給考卷、講義工作台用：放在 iframe 裡，用訊息傳條件（說明見 介面說明.md） ---------- */
-let embed=null;
+let embed=null, stuck=false; // stuck：收到打不開的圖，只能按取消，不會把原圖換掉
 if(GUIDE_ON){$('guide').href=GUIDE;$('guide').hidden=false;}
 const output=()=>{const k=doc.kind,S=doc[k],tk=student=>Fig.tikz(Fig.layout(Fig.build(k,S,{student}),S,measure),S,false),t=tk(false),hasT=Object.values(S.st).some(q=>q.t&&!q.hide),b=Fig.layout(Fig.build(k,S),S,measure).tight;
   return {type:'math-figure:save',version:1,title:TITLE[key(k,S)],data:{version:1,kind:k,S:clone(S)},tikz:t,tikzStudent:hasT?tk(true):t,libs:['arrows.meta'],widthCm:+(b[2]-b[0]).toFixed(2),heightCm:+(b[3]-b[1]).toFixed(2)};};
 if(parent!==window)addEventListener('message',e=>{ const m=e.data; if(e.source!==parent||!m||m.type!=='math-figure:open')return; embed={origin:e.origin}; past=[];next=[];sel=null;closePop();
-  if(m.data&&PANEL[m.data.kind]){doc=DEF();doc.kind=m.data.kind;doc[doc.kind]=fill(doc.kind,m.data.S);} $('done').textContent=m.label||'放進去';$('done').hidden=$('cancel').hidden=false; render(true); });
+  stuck=!!m.data&&!known(m.data); document.body.classList.toggle('stuck',stuck); $('old').hidden=!stuck; if(stuck){MathField.close();$('done').hidden=true;$('cancel').hidden=false;return;}
+  if(m.data){doc=DEF();doc.kind=m.data.kind;doc[doc.kind]=fill(doc.kind,m.data.S);} $('done').textContent=m.label||'放進去';$('done').hidden=$('cancel').hidden=false; render(true); });
 const send=m=>embed&&parent.postMessage(m,embed.origin==='null'?'*':embed.origin);
-$('done').onclick=()=>{if(doc.kind==='free'&&!fig.P.length&&!fig.L.length){hint('還沒有畫東西。');return;}Free.stop();const n=Object.values(fig.errs).filter(Boolean);if(n.length&&$('done').dataset.sure!=='1'){$('done').dataset.sure='1';$('sel').innerHTML='<span class="hint" style="color:var(--hot)">有條件還沒填對：'+esc(n[0])+'。再按一次就照現在的圖放進去。</span>';return;}$('done').dataset.sure='';send(output());};
+$('done').onclick=()=>{if(stuck)return;if(doc.kind==='free'&&!fig.P.length&&!fig.L.length){hint('還沒有畫東西。');return;}Free.stop();const n=Object.values(fig.errs).filter(Boolean);if(n.length&&$('done').dataset.sure!=='1'){$('done').dataset.sure='1';$('sel').innerHTML='<span class="hint" style="color:var(--hot)">有條件還沒填對：'+esc(n[0])+'。再按一次就照現在的圖放進去。</span>';return;}$('done').dataset.sure='';send(output());};
 $('cancel').onclick=()=>send({type:'math-figure:cancel'});
 /* ---------- 開頁：接回上次畫到一半的圖 ---------- */
 const start=d=>{ let s=d&&d.doc; if(!s&&!embed)try{s=JSON.parse(localStorage.getItem(KEY));}catch(e){} if(d&&d.past)past=d.past; $('cat').open=innerWidth>1120; drawFav();
@@ -266,5 +271,5 @@ const hot=window.claude&&window.claude.hot; if(hot&&hot.snapshot)hot.snapshot(()
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
 ro.observe(st);
 if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{cache.clear();if(!drag)draw();});
-window._t={get doc(){return doc;},set doc(v){doc=v;render(true);},get fig(){return fig;},get view(){return view;},Fig,DEF,DEFS,setExpr,pick:FigUI.pick,render,output,load};
+window._t={known,get doc(){return doc;},set doc(v){doc=v;render(true);},get fig(){return fig;},get view(){return view;},Fig,DEF,DEFS,setExpr,pick:FigUI.pick,render,output,load};
 }

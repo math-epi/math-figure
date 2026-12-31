@@ -186,7 +186,7 @@ KIND.region=(h,S)=>{ const A=axes(h,S.ax), {add,dot,pt,lab,st,errs}=h, {x0,x1,y0
   if(poly.length>2)h.area('sh',[poly.map(p=>pt(p))],{c:'y',f:'h'}); else h.notes.push('這些條件在目前範圍內沒有共同區域');
   lines.forEach(L=>{ const e=[]; if(Math.abs(L.b)>1e-9)for(const x of [x0,x1]){const y=-(L.a*x+L.c)/L.b;if(y>=y0-1e-9&&y<=y1+1e-9)e.push([x,y]);} if(Math.abs(L.a)>1e-9)for(const y of [y0,y1]){const x=-(L.b*y+L.c)/L.a;if(x>=x0-1e-9&&x<=x1+1e-9)e.push([x,y]);} const p=e[0],q=e.find(r=>Math.hypot(r[0]-p[0],r[1]-p[1])>1e-6); if(!p||!q)return;
     const id='l'+L.i,c=CC[L.i%6]; const onAx=(near(L.c,0)&&(near(L.a,0)||near(L.b,0))); if(!onAx)add(id,[pt(p),pt(q)],{c,w:2,d:L.op.length>1||L.op==='='?'s':'d'}); if(S.label&&!onAx)lab(id+'l',{tex:L.t,at:[.97,.03,.85,.15,.7].map(u=>pt([p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u])),dirs:['e','ne','se','n','w','nw','sw','s'],c:st(id,{c}).c,gap:.12,late:1}); });
-  if(S.ver)poly.forEach((p,i)=>{ const on=lines.filter(L=>Math.abs(L.a*p[0]+L.b*p[1]+L.c)<1e-7).length; if(on<2)return; dot('v'+i,pt(p),false,{c:'k',w:2}); lab('v'+i+'l',{tex:co(...p),at:[pt(p)],dirs:['ne','nw','se','sw','e','w']}); });
+  if(S.ver)poly.forEach((p,i)=>{ const on=lines.filter(L=>Math.abs(L.a*p[0]+L.b*p[1]+L.c)<1e-7); if(on.length<2)return; dot('v'+i,pt(p),on.some(L=>L.op==='<'||L.op==='>'),/* 不屬於解的頂點畫空心 */{c:'k',w:2}); lab('v'+i+'l',{tex:co(...p),at:[pt(p)],dirs:['ne','nw','se','sw','e','w']}); });
   A.finish(); return A; };
 const clip=(P,g)=>{const r=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=g(p),b=g(q);if(a<=1e-12)r.push(p);if((a<-1e-12&&b>1e-12)||(a>1e-12&&b<-1e-12)){const t=a/(a-b);r.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}});return r.filter((p,i)=>{const q=r[(i+1)%r.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>1e-9;});};
 
