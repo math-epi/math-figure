@@ -219,8 +219,11 @@ function target(p){ const s=S(),R=solve(s),T=tolU(16),me=pend[0]&&pend[0].pid; i
 
 /* ---------- 把點好的位置變成圖 ---------- */
 const nid=(s,c)=>c+(s.nid=(s.nid||0)+1);
-const nextN=(s,want)=>{if(!s.names)return '';const u=new Set(s.pts.map(p=>p.n));for(const c of [...(want||''),...'ABCDEFGHIJKMNPQRSTUVWXYZ'])if(!u.has(c))return c;return '';};
-const nextO=(s,L)=>{if(!s.names)return '';const u=new Set(s.obj.map(o=>o.n));return [...L].find(c=>!u.has(c))||'';};
+// 圖上已經用掉的名稱：點、直線、平面都算，自動取名才不會重複
+const used=s=>new Set([...s.pts,...s.obj].map(o=>(o.n||'').trim()));
+const prime=(s,n)=>{const u=used(s);if(n&&s.names)while(u.has(n))n+="'";return n;};
+const nextN=(s,want)=>{if(!s.names)return '';const u=used(s);for(const c of [...(want||''),...'ABCDEFGHIJKMNPQRSTUVWXYZ'])if(!u.has(c))return c;return '';};
+const nextO=(s,L)=>{if(!s.names)return '';const u=used(s);for(const c of L)if(!u.has(c))return c;for(let i=1;i<100;i++)if(!u.has(L[0]+'_'+i))return L[0]+'_'+i;return '';};
 function mkPt(s,d,o={}){ if(d.pid)return d.pid; const e=(s._new||[]).find(x=>dist(x.p,[d.x,d.y])<1e-6);if(e)return e.id; const id=nid(s,'p'); const p={id,n:o.n!==undefined?o.n:nextN(s,o.want),x:String(+d.x.toFixed(4)),y:String(+d.y.toFixed(4)),d:o.d||'none'}; if(d.by)p.by=d.by; if(o.auto!==0)p.auto=1; if(o.tx)p.tx=1; s.pts.push(p);(s._new=s._new||[]).push({id,p:[d.x,d.y]});return id; }
 function commit(D,x){ const t=tool; let pickId=null,warn=''; api.mut(s=>{ s._new=[]; const P=(d,o)=>mkPt(s,d,o), put=o=>{const q={id:nid(s,'o'),...o};s.obj.push(q);return q.id;}, seg=(a,b,o={})=>put({t:'seg',a,b,k:'seg',ex:'1',ar:0,hp:'s',n:'',...o}), nm=i=>(s.pts.find(q=>q.id===i)||{}).n||'', dt=i=>(s.pts.find(q=>q.id===i)||{}).d||'none';
     // 垂線和對稱點：同一點已經有垂足、對稱點、線段或記號時沿用，不再多畫一份
@@ -243,7 +246,7 @@ function commit(D,x){ const t=tool; let pickId=null,warn=''; api.mut(s=>{ s._new
     else if(t==='plane'){const x0=Math.min(D[0].x,D[1].x),x1=Math.max(D[0].x,D[1].x),y0=Math.min(D[0].y,D[1].y),y1=Math.max(D[0].y,D[1].y),k=Math.min((y1-y0)*.6,(x1-x0)*.35),o={n:''};const a=P({x:x0,y:y0},o),b=P({x:x1-k,y:y0},o),d=P({x:x0+k,y:y1},o),c=P({x:x1,y:y1,by:{t:'add',a,b,c:d}},o);put({t:'poly',p:[a,b,c,d],pl:1,n:nextO(s,'EFG')});}
     else if(t==='poly')put({t:'poly',p:D.map(d=>P(d))});
     else if(t==='spl')put({t:'spl',p:D.map(d=>P(d,{n:d.pid?undefined:''})),cl:x?1:0});
-    else if(t==='perp'){const p=P(D[0],{d:'dot'}); if(x.g){const f=P1({x:1e6,y:1e6,by:{t:'foot',p,o:x.g}},{want:'H'});sq1(p,f,S1(p,f),x.g);}else{const f=P1({x:1e6,y:1e6,by:{t:'pj',p,o:x.pl,u:.45}},{d:'dot',n:nm(p)&&nm(p)+"'"});S1(p,f);}}
+    else if(t==='perp'){const p=P(D[0],{d:'dot'}); if(x.g){const f=P1({x:1e6,y:1e6,by:{t:'foot',p,o:x.g}},{want:'H'});sq1(p,f,S1(p,f),x.g);}else{const f=P1({x:1e6,y:1e6,by:{t:'pj',p,o:x.pl,u:.45}},{d:'dot',n:prime(s,nm(p)&&nm(p)+"'")});S1(p,f);}}
     else if(t==='par'){const p=P(D[0],{d:'dot'}),q=P({x:1e6,y:1e6,by:{t:'vec',p,o:x.g,s:1}},{n:''});seg(p,q,{k:'line'});}
     else if(t==='sym'){const p=P(D[0],{d:'dot'}),n=nm(p),far=(i,k)=>({x:1e6+k,y:1e6,by:i}),d=dt(p);
       if(x.g){const f=P1(far({t:'foot',p,o:x.g},0),{n:''}),q=P1(far({t:'ref',p,o:x.g},1),{n:n&&n+"'",d}),z=S1(p,f),y=S1(f,q);sq1(p,f,z,x.g);tk1(z,p,f);tk1(y,f,q);}
@@ -359,6 +362,9 @@ const PANEL=s=>{ const R=solve(s), T=s.pts.filter(p=>!p.tx); return fs('畫的�
   +fs('印出來',chk('gp','印出格子')+chk('axon','畫坐標軸')+row('放大縮小',rng('u',.4,1.6,.05,'放大縮小'))+row('字級',seg('fs',[[10,'10'],[12,'12'],[14,'14']],'字級'))); };
 FigUI.PANEL.free=PANEL;
 FigUI.EXT.free={name,extra,group,txt};
-return {TOOL,attach:a=>{api=a;},bar,hint,pick,down,move,up,done,cancel,overlay,paper,ghost,grab,pull,drop:drop2,del,setq,base,solve,bakeSel:id=>api.mut(s=>{const p=s.pts.find(q=>q.id===base(id));if(p)bake(s,solve(s),p);}),get tool(){return tool;},setReg(k){regN=k;pend=[];cur=null;api.redraw();},leave(){cur=null;ghost();},stop(){pend=[];cur=null;},get busy(){return pend.length>0;},reset(){tool='sel';pend=[];cur=null;press=null;},
+// 這一版認得的圖形種類和畫法（比較新的版本畫的圖可能有沒看過的）
+const BY='mid,add,xy,sym,foot,ref,vec,pj,cir,fab,cc,ic,reg,tan,tdir,bis,on,int'.split(','), OB={seg:{k:['seg','ray','line'],hp:['s','d','n']},poly:{},circ:{},arc:{m:['arc','sec','cho']},eli:{},spl:{},ang:{},tick:{},chev:{},len:{k:['n','dim','cur']},text:{},fill:{}};
+const known=s=>s.pts.every(p=>(!p.by||BY.includes(p.by.t))&&(!p.d||['dot','open','none'].includes(p.d)))&&s.obj.every(o=>OB[o.t]&&Object.entries(OB[o.t]).every(([k,L])=>o[k]===undefined||o[k]===''||L.includes(o[k])));
+return {known,TOOL,attach:a=>{api=a;},bar,hint,pick,down,move,up,done,cancel,overlay,paper,ghost,grab,pull,drop:drop2,del,setq,base,solve,bakeSel:id=>api.mut(s=>{const p=s.pts.find(q=>q.id===base(id));if(p)bake(s,solve(s),p);}),get tool(){return tool;},setReg(k){regN=k;pend=[];cur=null;api.redraw();},leave(){cur=null;ghost();},stop(){pend=[];cur=null;},get busy(){return pend.length>0;},reset(){tool='sel';pend=[];cur=null;press=null;},
  rename:(s,path,v)=>{const m=/^pts\.(\d+)\.n$/.exec(path);if(m){rename(s,+m[1],v,s.pts[+m[1]].n);return true;}return false;}};
 })();

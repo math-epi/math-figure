@@ -249,7 +249,15 @@ st.addEventListener('pointerleave',()=>{if(doc.kind==='free'&&!drag&&!Free.busy)
 /* ---------- 存起來的條件：舊檔缺的欄位補上預設值 ---------- */
 const fill=MathFigure.fill;
 // 比較新的版本才有的圖種或畫法，這一版打不開
-const known=q=>{try{return !!PANEL[q.kind]&&!!DEFS()[q.kind]&&(!VAR[q.kind]||!q.S||q.S[VAR[q.kind]]===undefined||!!TITLE[key(q.kind,q.S)]);}catch(e){return false;}};
+const known=q=>{ try{ const k=q.kind; if(!PANEL[k]||!DEFS()[k])return false; if(!q.S)return true; const S=fill(k,q.S); if(VAR[k]&&!TITLE[key(k,S)])return false;
+  // 選項的值要是介面上選得到的；數字、是非不查
+  const t=document.createElement('template'), no=(p,L)=>{const v=get(S,p);return typeof v==='string'&&v!==''&&!L.includes(v)&&!isN(v);}, isN=v=>{try{Fig.value(v);return true;}catch(e){return false;}};
+  t.innerHTML=PANEL[k](S)+(hasAx(k,S)?axisPanel(k,S):'');
+  for(const g of t.content.querySelectorAll('[data-s]'))if(no(g.dataset.s,[...g.querySelectorAll('[data-v]')].map(b=>b.dataset.v)))return false;
+  for(const g of t.content.querySelectorAll('select[data-p]'))if(no(g.dataset.p,[...g.options].map(b=>b.value)))return false;
+  if(k==='free'&&!Free.known(S))return false;
+  for(const i in S.st){const z=S.st[i];if(z.d&&!Fig.DS[z.d]||z.w!==undefined&&!Fig.WD[z.w]||z.f&&!'lhgx'.includes(z.f)||z.c&&!Fig.COL[z.c]&&!/^#[0-9a-f]{6}$/i.test(z.c))return false;}
+  Fig.build(k,S); return true; }catch(e){return false;} };
 const load=s=>{const d=DEF();for(const k in d)if(s[k]!==undefined)d[k]=typeof d[k]==='object'?fill(k,s[k]):s[k];if(!PANEL[d.kind])d.kind='func';return d;};
 /* ---------- 給考卷、講義工作台用：放在 iframe 裡，用訊息傳條件（說明見 介面說明.md） ---------- */
 let embed=null, stuck=false; // stuck：收到打不開的圖，只能按取消，不會把原圖換掉
