@@ -125,9 +125,12 @@ body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}na
 #tk{width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border:0;border-radius:14px;padding:18px 22px 20px;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0f173066;overflow:auto}#tk::backdrop{background:#0f173080}.tkh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.tkh h2{margin:0;font-size:20px}#tkt{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;margin-top:6px}
 .tkf{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 12px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px}.tkv{background:#fff;color:#000;border-radius:6px;min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line)}.tkf h3{margin:0 0 6px;font-size:16px}.tkf p{margin:0 0 4px}.tkf ul{margin:0 0 10px;padding-left:20px;font-size:15px}.tkf li{overflow-wrap:anywhere;margin:2px 0}.tkf .no{color:var(--hot);font-weight:700}.tkf .go{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--main);color:var(--onmain);font-weight:700}
 #tka{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}#tka summary{cursor:pointer;min-height:32px;color:var(--main)}#tkp{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.6;max-height:220px;overflow:auto}.tkb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}@media(max-width:640px){#tk{padding:14px}.tkf{grid-template-columns:minmax(0,1fr)}}
+#xp{width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border:0;border-radius:14px;padding:18px 22px 20px;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0f173066;overflow:auto}#xp::backdrop{background:#0f173080}#xp [hidden]{display:none}.xpg{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;margin-top:8px}#xpv{height:360px;display:flex;align-items:center;justify-content:center;padding:14px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:8px}#xpv.ck{background:repeating-conic-gradient(#e3e6ef 0 25%,#fff 0 50%) 0 0/20px 20px}#xpv svg{width:100%;height:100%}
+.xpb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}.xpb .go{min-height:42px;border:0;border-radius:8px;background:var(--main);color:var(--onmain);font-weight:700}.xpb button:disabled{opacity:.45;cursor:default}#xps{min-height:22px;color:var(--ink)}#xps.no{color:var(--hot)}@media(max-width:700px){#xp{padding:14px}.xpg{grid-template-columns:minmax(0,1fr)}#xpv{height:240px}}
+#sel input.tpi{width:60px;padding:0 4px;text-align:center}
 </style></head><body>
-<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.9.1</span></p>
-<div class="b"><a id="guide" target="_blank" rel="noopener" hidden>使用教學</a><button id="undo">上一步</button><button id="redo">下一步</button><button id="stu" aria-pressed="false">看學生版</button><button id="bw" aria-pressed="false">看黑白印刷</button><button id="reset">回到範例</button><button id="cancel" hidden>取消</button><button id="done" class="go" hidden>放進去</button></div></header>
+<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.10.0</span></p>
+<div class="b"><a id="guide" target="_blank" rel="noopener" hidden>使用教學</a><button id="undo">上一步</button><button id="redo">下一步</button><button id="stu" aria-pressed="false">看學生版</button><button id="bw" aria-pressed="false">看黑白印刷</button><button id="reset">回到範例</button><button id="out" class="go" hidden>輸出圖檔</button><button id="cancel" hidden>取消</button><button id="done" class="go" hidden>放進去</button></div></header>
 <div id="by">mathedu.tw @math.epi 提供</div>
 <div id="old" role="alert" hidden><b>這張圖要用比較新的版本才打得開</b><p>它是用新版的數學圖形工具畫的，這一版還不認得，所以沒有顯示出來。原來的圖沒有改變。</p><p>請按右上角的「取消」回去；重新整理網頁後再開一次，如果還是打不開，先不要改這張圖。</p></div>
 <div id="app">
@@ -143,16 +146,28 @@ body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}na
 <textarea id="tkt" class="f ta" rows="7" spellcheck="false" autocomplete="off" placeholder="\begin{tikzpicture} … \end{tikzpicture}"></textarea>
 <div id="tkr" aria-live="polite"></div>
 <details id="tka"><summary>想請 AI 寫程式碼？這段說明可以複製給它</summary><p class="note">照這個寫法，工具比較讀得懂。貼給 AI 之後，在最後面寫上你要畫的圖。</p><pre id="tkp"></pre><button class="p" id="tkc">複製說明</button> <span id="tkd" class="note" role="status"></span></details></dialog>
+<dialog id="xp" aria-labelledby="xph"><div class="tkh"><h2 id="xph">輸出圖檔</h2><button class="p" id="xpx">關閉</button></div>
+<div class="xpg"><div><div id="xpv" role="img" aria-label="輸出的樣子"></div><p class="note" id="xpi"></p></div><div>
+<div class="r"><label class="k" for="xpn">檔名</label><input class="f w" id="xpn" autocomplete="off" maxlength="60"></div>
+<div class="r" id="xpr"><span class="k">版本</span><div class="seg" role="group" aria-label="版本"><button data-xo="v:t">教師版</button><button data-xo="v:s">學生版</button></div></div>
+<div class="r"><span class="k">顏色</span><div class="seg" role="group" aria-label="顏色"><button data-xo="bw:false">彩色</button><button data-xo="bw:true">黑白</button></div></div>
+<div class="r"><span class="k">底色</span><div class="seg" role="group" aria-label="底色"><button data-xo="bg:w">白底</button><button data-xo="bg:c">透明</button></div></div>
+<div class="r"><span class="k">清晰度</span><div class="seg" role="group" aria-label="PNG 的清晰度"><button data-xo="dpi:300">一般印刷</button><button data-xo="dpi:600">更清楚</button></div></div>
+<p class="err" id="xpe"></p>
+<div class="xpb"><button class="go" data-x="png">下載 PNG</button><button class="p" data-x="copy">複製圖片</button><button class="p" data-x="svg">下載 SVG</button><button class="p" data-x="tex">下載 .tex</button></div>
+<p class="note" id="xps" role="status"></p>
+<p class="note">PNG 可以放進 Word、簡報。SVG 放大不會模糊，圖裡的中文會用電腦裡的字型。.tex 是完整的 TikZ 檔，可以直接編譯。</p></div></div></dialog>
 <div id="fxtip" aria-hidden="true" hidden></div>
 <div id="ms" aria-hidden="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script src="figure.js?v=1.9.1"></script>
-<script src="kinds.js?v=1.9.1"></script>
-<script src="panels.js?v=1.9.1"></script>
-<script src="more.js?v=1.9.1"></script>
-<script src="free.js?v=1.9.1"></script>
-<script src="tikz.js?v=1.9.1"></script>
-<script src="editor.js?v=1.9.1"></script>
-<script src="render.js?v=1.9.1"></script>
-<script src="app.js?v=1.9.1"></script>
+<script src="figure.js?v=1.10.0"></script>
+<script src="kinds.js?v=1.10.0"></script>
+<script src="panels.js?v=1.10.0"></script>
+<script src="more.js?v=1.10.0"></script>
+<script src="free.js?v=1.10.0"></script>
+<script src="tikz.js?v=1.10.0"></script>
+<script src="editor.js?v=1.10.0"></script>
+<script src="render.js?v=1.10.0"></script>
+<script src="export.js?v=1.10.0"></script>
+<script src="app.js?v=1.10.0"></script>
 </body></html>
