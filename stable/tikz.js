@@ -9,7 +9,7 @@
    看不懂的寫法一定要記在 miss，不能默默略過。位置一律先算成公分，最後再除以一格的大小。 */
 const TikzIn=(()=>{
 const D=Math.PI/180, PT=Fig.PT, hyp=Math.hypot, add=(p,q,k=1)=>[p[0]+q[0]*k,p[1]+q[1]*k], sub=(p,q)=>[p[0]-q[0],p[1]-q[1]], dist=(p,q)=>hyp(p[0]-q[0],p[1]-q[1]), lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
-class No extends Error{}
+class No extends Error{} class Big extends Error{}
 const no=m=>{throw new No(m);};
 
 /* ---------- 切字串：括號要成對 ---------- */
@@ -65,12 +65,12 @@ const OFF={shading:'漸層',"rounded corners":'圓角',sloped:'沿著線轉的�
 
 /* ---------- 讀一張圖 ---------- */
 function picture(body,popt,G){
-  const S=FigUI.DEFS().free; Object.assign(S,{pts:[],obj:[],st:{},nid:0,snap:true,names:false}); const miss=[],soft=new Set(),names={},paths={},labels=[],key=new Map(); let clip=null,budget=6000,src='';
+  const S=FigUI.DEFS().free; Object.assign(S,{pts:[],obj:[],st:{},nid:0,snap:true,names:false}); const miss=[],soft=new Set(),names={},paths={},labels=[],key=new Map(); let clip=null,budget=6000,src='',sq=0; const sqm=new Map(),trans=new Set();
   const lose=(w,t)=>{const m=w+(t?'：'+t.replace(/\s+/g,' ').trim().slice(0,70):'');if(!miss.includes(m))miss.push(m);};
   const nid=c=>c+(++S.nid);
   // 同一個位置用同一個點，拖頂點時線才會一起動
   const P=(p,by,x={})=>{const k=Math.round(p[0]*500)+','+Math.round(p[1]*500);if(key.has(k))return key.get(k);const id=nid('p');S.pts.push({id,n:'',x:p[0],y:p[1],d:'none',im:1,...by?{by}:{},...x});key.set(k,id);return id;};
-  const pt=id=>S.pts.find(q=>q.id===id), obj=o=>{if(--budget<0)no('圖太大');const q={id:nid('o'),...o};S.obj.push(q);return q.id;};
+  const pt=id=>S.pts.find(q=>q.id===id), obj=o=>{if(--budget<0)throw new Big();const q={id:nid('o'),...o};S.obj.push(q);sqm.set(q.id,++sq);return q.id;};
 
   /* 樣式：env 是目前的狀態，複製後修改 */
   const base={M:[1,0,0,1,0,0],X:[1,0],Y:[0,1],Z:[-.385,-.385],c:[0,0,0],lw:.4,d:'s',op:1,fo:1,nd:{},v:{},sty:{}};
@@ -150,22 +150,25 @@ function picture(body,popt,G){
     const f=easy((all?all[1]:s).replace(/\$/g,'')); if(!/[\\{}$]/.test(f)&&(!/[a-z]{2,}/.test(s.replace(/\$[^$]*\$/g,'').replace(/\\[a-zA-Z]+/g,''))))if(N(Fig.textTex(f))===N(A))return f;
     if(!all&&!s.includes('\\'))s=s.split(/(\$[^$]*\$)/).map(t=>t[0]==='$'?t:t.replace(/[A-Za-z]{2,}(?: +[A-Za-z]{2,})*/g,w=>/[a-z]{2}/.test(w)?'\\text{'+w+'}':w)).join(''); return s; }
   // 先記下來，全部讀完再決定是點的名稱還是獨立的文字
-  function label(e,text,g,x={}){ const z={c:e.tc||e.c,sm:e.sm},s=tidy(text,z); if(!s)return; const nd=e.nd;if(nd.sl)soft.add('沿著線斜放的文字會放成水平的'); const an=x.an||nd.an||'c'; labels.push({s,an,sm:z.sm,bg:e.fill&&white(e.fc),g:(nd.sep??.14)*(an==='c'?0:1)+(nd.sh||0),c:z.c,p:nd.off?add(g.p,nd.off):g.p,by:nd.off?null:g.by,at:g.at,moved:!!nd.off}); }
+  function label(e,text,g,x={}){ const z={c:e.tc||e.c,sm:e.sm},s=tidy(text,z); if(!s)return; const nd=e.nd;if(nd.sl)soft.add('沿著線斜放的文字會放成水平的'); const an=x.an||nd.an||'c'; labels.push({s,an,sm:z.sm,bg:x.nobox||!e.fill||e.pat?null:white(e.fc||e.c)?'#ffffff':Fig.hex(near(mixW(e.fc||e.c,e.op*e.fo))),bd:x.nobox||!e.draw?null:near(mixW(e.dc||e.c,e.op)),bp:nd.sep??.14,sq:++sq,g:(nd.sep??.14)*(an==='c'?0:1)+(nd.sh||0),c:z.c,p:nd.off?add(g.p,nd.off):g.p,by:nd.off?null:g.by,at:g.at,moved:!!nd.off}); }
   function node(e0,o,text,g,nm){ const e=copy(e0);e.nd={};e.draw=e.fill=false;e.dc=e.fc=null;e.pat=null;e.tip=null;e.d='s';e.M=e0.M.slice();if(e.sty['every node'])opts(e,e.sty['every node'],1);opts(e,o,1); if(e.nd.at)g={p:e.nd.at};
-    const nn=nm||e.nd.name, sh=e.nd.shape, T=text.replace(/\$\s*\$/g,'').trim(); let r=0;
+    const nn=nm||e.nd.name, sh=e.nd.shape, T=text.replace(/\$\s*\$/g,'').trim(); let r=0,box=null;
     if(!T&&(sh==='circle'||e.fill)){ const R=Math.max((e.nd.min||0)/2,e.nd.sep??.12); if(e.fill||e.draw){ if(R<=.14)dot(e,g,e.fill&&!white(e.fc||e.c));else shape({...e},g.p,R); } }
-    else if(T){ if((e.draw||e.fill&&!white(e.fc||e.c))){ const R=Math.max((e.nd.min||0)/2,.3);if(sh==='circle')shape(e,g.p,r=R);else {soft.add('文字外面的方框沒有畫');r=.3;} } else r=(e.nd.an||'c')==='c'?.25:0; label(e,text,g,{}); }
+    else if(T){ if((e.draw||e.fill&&!white(e.fc||e.c))){ const R=Math.max((e.nd.min||0)/2,.3);if(sh==='circle')shape(e,g.p,r=R);else {const t=tw(T,e.sm),sp=e.nd.sep??.14;box=[t/2+sp,.2+sp];r=.3;if(e.nd.min>t+2*sp+.1)soft.add('文字外框的大小會照文字調整');} } else {r=(e.nd.an||'c')==='c'?.25:0;if(r){const sp=e.nd.sep??.14;box=[tw(T,e.sm)/2+sp,.2+sp];}} label(e,text,g,{nobox:sh==='circle'&&r>=.3}); }
     for(const l of e.nd.label||[]){ const q=/^(?:\[([^\]]*)\])?\s*(?:([a-z ]+|-?\d+)\s*:)?\s*([^]*)$/.exec(l),z=copy(e);z.nd={};z.tc=null;if(q[1])opts(z,q[1],1);let an=DIRS[(q[2]||'above').trim()];if(!an&&isFinite(q[2]))an=['e','ne','n','nw','w','sw','s','se'][((Math.round(q[2]/45)%8)+8)%8];label(z,unb(q[3]),g,{an:an||'n'}); }
-    if(nn)names[nn.trim()]={p:g.p,r:r,nt:!!T}; }
+    if(nn)names[nn.trim()]={p:g.p,r:r,nt:!!T,...(box&&(e.nd.an||'c')==='c'?{box}:{})}; }
+  // 估計一段文字多寬（公分），用來接線和判斷有沒有蓋到
+  const tw=(t,sm)=>{const s=t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,(m,a,b)=>a.length>b.length?a:b).replace(/\\[a-zA-Z]+/g,'x').replace(/[{}$^_\\\s]/g,'');let w=0;for(const c of s)w+=/[\u2e80-\uffff]/.test(c)?.42:.21;return w*(sm?.7:1);};
   const white=c=>!!c&&c.every(v=>v>250);
-  function dot(e,g,full){ const q=pt(pid(g)); q.d=full?'dot':'open'; const c=full?e.fc||e.c:e.dc||e.c,k=near(c); if(k!=='k')S.st[q.id]={c:k};else delete S.st[q.id]; n++; }
+  function dot(e,g,full){ const q=pt(pid(g)); q.d=full?'dot':'open'; sqm.set(q.id,++sq); const c=full?e.fc||e.c:e.dc||e.c,k=near(c); if(k!=='k')S.st[q.id]={c:k};else delete S.st[q.id]; n++; }
 
   /* ---------- 線條與塗色的樣式 ---------- */
   let n=0;
   const line=(e,x={})=>{const c=near(mixW(e.dc||e.c,e.op));return {...(c==='k'?{}:{c}),w:lev(e.lw),...(e.d==='s'?{}:{d:e.d}),...x};};
-  function fillSt(e){ const a=e.op*e.fo; if(e.pat){const c=near(e.pc||e.c),f=/north east|vertical/.test(e.pat)?'h':/north west|horizontal/.test(e.pat)?'g':/crosshatch|grid/.test(e.pat)?'x':'h';if(!/^(north (east|west) lines|crosshatch)$/.test(e.pat))soft.add('塗色的花紋「'+e.pat+'」改用斜線');return {c,f};}
+  const fillSt=e=>{const z=fillS(e);return e.pat||e.op*e.fo<.999?{...z,T:1}:z;};
+  function fillS(e){ const a=e.op*e.fo; if(e.pat){const c=near(e.pc||e.c),f=/north east|vertical/.test(e.pat)?'h':/north west|horizontal/.test(e.pat)?'g':/crosshatch|grid/.test(e.pat)?'x':'h';if(!/^(north (east|west) lines|crosshatch)$/.test(e.pat))soft.add('塗色的花紋「'+e.pat+'」改用斜線');return {c,f};}
     const T=mixW(e.fc||e.c,a); if(Math.max(...T)-Math.min(...T)<8&&T[0]>185)return T[0]>=252?{c:'#ffffff',f:'s'}:{c:'y',f:'l'}; const q=T.map(v=>(v-255*.78)/.22); if(q.every(v=>v>-14)){const c=near(q.map(v=>Math.max(0,v)));return {c,f:'l'};} return {c:near(T),f:'s'}; }
-  const style=(id,z)=>{if(Object.keys(z).length)S.st[id]=z;};
+  const style=(id,z)=>{if(z.T){trans.add(id);z={...z};delete z.T;}if(Object.keys(z).length)S.st[id]=z;};
   function shape(e,c,rx,ry=rx,rot=0){ const dr=e.draw,fl=e.fill; let id; if(Math.abs(rx-ry)<1e-6)id=obj({t:'circ',c:P(c),r:rx,...(fl?{f:true}:{})});else id=obj({t:'eli',c:P(c),rx,ry,rot,...(fl?{f:true}:{})}); style(id,dr?line(e):{hide:true}); if(fl)style(id+'f',fillSt(e)); n++; }
 
   /* ---------- 路徑 ---------- */
@@ -228,7 +231,7 @@ function picture(body,popt,G){
   const clipP=q=>{for(let i=0;i<clip.length&&q.length;i++){const p=clip[i],u=sub(clip[(i+1)%clip.length],p),f=z=>u[0]*(z[1]-p[1])-u[1]*(z[0]-p[0]),R=[];q.forEach((a,k)=>{const b=q[(k+1)%q.length],x=f(a),y=f(b);if(x>=-1e-12)R.push(a);if(x<-1e-12&&y>1e-12||x>1e-12&&y<-1e-12)R.push(lerp(a,b,x/(x-y)));});q=R;}return q.filter((a,k)=>dist(a,q[(k+1)%q.length])>1e-6);};
   const drawn=new Map();
   function segm(e,a,b,tip,z){ if(dist(a.p,b.p)<1e-6)return; if(clip){const c=cutL(a.p,b.p);if(!c)return;if(c[0]>0||c[1]<1){const p=lerp(a.p,b.p,c[0]),q=lerp(a.p,b.p,c[1]);a=c[0]>0?{p}:a;b=c[1]<1?{p:q}:b;}}
-    const sh=(x,y)=>{const q=names[x.ref];return q&&q.nt&&q.r&&dist(x.p,y.p)>q.r*2?{p:add(x.p,sub(y.p,x.p),q.r/dist(x.p,y.p))}:x;}; [a,b]=[sh(a,b),sh(b,a)]; let A=pid(a),B=pid(b);if(A===B)return; let t=tip||[0,0]; if(t[0]>1||t[1]>1){const v=sub(b.p,a.p),l=hyp(...v),w=[-v[1]/l*.1,v[0]/l*.1];[a,b].forEach((q,i)=>{if(t[i]>1)segm({...e},{p:add(q.p,w)},{p:add(q.p,w,-1)},null,{...z,d:undefined});});t=t.map(q=>q===2?0:q?1:0);} if(t[0]&&!t[1])[A,B]=[B,A]; const ar=t[0]&&t[1]?2:t[0]||t[1]?1:0,k=[A,B].sort().join()+JSON.stringify(z)+ar; if(drawn.has(k))return drawn.get(k); const id=obj({t:'seg',a:A,b:B,k:'seg',ex:'1',ar,hp:'s',n:''}); drawn.set(k,id); style(id,z); n++; return id; }
+    const sh=(x,y)=>{const q=names[x.ref];if(q&&q.box){const v=sub(y.p,x.p),t=Math.min(q.box[0]/(Math.abs(v[0])||1e-9),q.box[1]/(Math.abs(v[1])||1e-9));return t<.9?{p:add(x.p,v,t)}:x;}return q&&q.nt&&q.r&&dist(x.p,y.p)>q.r*2?{p:add(x.p,sub(y.p,x.p),q.r/dist(x.p,y.p))}:x;}; [a,b]=[sh(a,b),sh(b,a)]; let A=pid(a),B=pid(b);if(A===B)return; let t=tip||[0,0]; if(t[0]>1||t[1]>1){const v=sub(b.p,a.p),l=hyp(...v),w=[-v[1]/l*.1,v[0]/l*.1];[a,b].forEach((q,i)=>{if(t[i]>1)segm({...e},{p:add(q.p,w)},{p:add(q.p,w,-1)},null,{...z,d:undefined});});t=t.map(q=>q===2?0:q?1:0);} if(t[0]&&!t[1])[A,B]=[B,A]; const ar=t[0]&&t[1]?2:t[0]||t[1]?1:0,k=[A,B].sort().join()+JSON.stringify(z)+ar; if(drawn.has(k))return drawn.get(k); const id=obj({t:'seg',a:A,b:B,k:'seg',ex:'1',ar,hp:'s',n:''}); drawn.set(k,id); style(id,z); n++; return id; }
   // 曲線：挑幾個點，讓平滑曲線和原來的差不到 .02 公分；做不到就存成固定的線
   function spl(e,R,cl,tip,z,exact){ if(clip&&!R.every(inC)){const runs=[];let r=[];R.forEach((p,i)=>{if(i){const c=cutL(R[i-1],p);if(c){const a=lerp(R[i-1],p,c[0]),b=lerp(R[i-1],p,c[1]);if(!r.length)r.push(a);r.push(b);if(c[1]<1){runs.push(r);r=[];}}else if(r.length){runs.push(r);r=[];}}});if(r.length)runs.push(r);runs.filter(q=>q.length>1).forEach(q=>{const c=clip;clip=null;spl(e,q,false,tip,z);clip=c;});return;}
     if(tip&&(tip[0]>1||tip[1]>1))soft.add('曲線端點的短線沒有畫'); const t=(tip||[0,0]).map(q=>q===2?0:q),ar=t[0]&&t[1]?2:t[0]||t[1]?1:0;if(t[0]&&!t[1])R=R.slice().reverse(); const N=R.length-1; let pick=exact?R:null; if(cl&&pick&&dist(R[0],R[N])<1e-6)pick=R.slice(0,-1);
@@ -247,7 +250,7 @@ function picture(body,popt,G){
     if(fl&&closed.length>1&&(e.eo||closed.length===2&&closed[0].cl&&closed[1].cl)){const id=fixed(closed.map(out),{f:true,cl:true});style(id,{hide:true});style(id+'f',fillSt(e));did=true;n++;}
     for(const k of subs){ const f=fl&&!did, E={...e,fill:f};
       if(k.grid){const g=k.grid,a=pid(g.a),b=pid(g.b),u=k.e;if(Math.abs(g.sx-g.sy)>1e-6){const q=[g.a.p,g.b.p],lo=[Math.min(q[0][0],q[1][0]),Math.min(q[0][1],q[1][1])],hi=[Math.max(q[0][0],q[1][0]),Math.max(q[0][1],q[1][1])];for(let x=Math.ceil(lo[0]/g.sx-1e-6)*g.sx;x<=hi[0]+1e-6;x+=g.sx)segm(u,{p:[x,lo[1]]},{p:[x,hi[1]]},null,line(u));for(let y=Math.ceil(lo[1]/g.sy-1e-6)*g.sy;y<=hi[1]+1e-6;y+=g.sy)segm(u,{p:[lo[0],y]},{p:[hi[0],y]},null,line(u));continue;}
-        const o=[((u.M[4]%g.sx)+g.sx)%g.sx,((u.M[5]%g.sx)+g.sx)%g.sx]; const id=obj({t:'grid',a,b,s:g.sx,o});style(id,line(u));n++;continue;}
+        const o=[((u.M[4]%g.sx)+g.sx)%g.sx,((u.M[5]%g.sx)+g.sx)%g.sx]; const id=obj({t:'grid',a,b,s:g.sx,o});style(id,{c:'k',...line(u)});n++;continue;}
       if(k.circ){ const {c,u,v}=k.circ,a=u[0]**2+v[0]**2,d=u[1]**2+v[1]**2,b=u[0]*u[1]+v[0]*v[1],m=(a+d)/2,h=hyp((a-d)/2,b),rx=Math.sqrt(m+h),ry=Math.sqrt(Math.max(0,m-h)); if(!dr&&!f)continue; if(rx<=.135){if(inC(c.p))dot(e,c,f&&!white(e.fc||e.c));continue;} if(!(ry>1e-6)){segm(e,{p:add(c.p,[rx,0],-1)},{p:add(c.p,[rx,0])},null,z);continue;}
         if(clip&&!ring(k.circ).every(inC)){if(f)cutFill(ring(k.circ).slice(0,-1),E);if(dr)spl(E,ring(k.circ),true,null,z);continue;} const rot=h<1e-9?0:Math.atan2(2*b,a-d)/2/D; shape(E,c.p,...(Math.abs(Math.abs(rot)-90)<1e-6?[ry,rx,0]:[rx,ry,+rot.toFixed(3)])); if(e.tip&&(e.tip[0]||e.tip[1])&&dr)soft.add('圓上的箭頭沒有畫'); continue; }
       const L=k.L; if(!L||!L.length)continue; const pol=L.every(q=>q.t==='L');
@@ -289,7 +292,7 @@ function picture(body,popt,G){
     const items=list(L).map((t,k)=>{const P=V.length>1?split(t,'/'):[t],x={};V.forEach((n,j)=>{x[n]=unb(P[j]??P[P.length-1]);});if(cnt)x[cnt[1]]=String(k+(cnt[2]===undefined?1:+cnt[2]));evs.forEach(z=>{x[z[2]||z[1]]=String(+num(vars(vars(z[3]||'\\'+z[1],x),v0)).toFixed(6));});return x;}); return {items,body,rest}; }
   const semi=(s,i)=>{let d=0;for(let k=i;k<s.length;k++){const c=s[k];if(c==='\\'){k++;continue;}if('{[('.includes(c))d++;if('}])'.includes(c))d--;if(c===';'&&d<=0)return k;}return s.length;};
   const safe=(t,f)=>{const keep=[S.pts.length,S.obj.length];try{return f();}catch(x){if(!(x instanceof No)&&!(x instanceof TypeError))throw x;lose(x instanceof No&&x.message?x.message:'沒讀到',t);}};
-  function run(s,e){ let i=0; while(i<s.length){ if(--budget<-20000)no('圖太大'); while(/[\s;]/.test(s[i]||''))i++; if(i>=s.length)break; const R=s.slice(i); let m;
+  function run(s,e){ let i=0; while(i<s.length){ if(--budget<-20000)throw new Big(); while(/[\s;]/.test(s[i]||''))i++; if(i>=s.length)break; const R=s.slice(i); let m;
       if(s[i]==='{'){const j=close(s,i);const c=clip;run(s.slice(i+1,j),copy(e));clip=c;i=j+1;continue;} if(s[i]==='}'||s[i]==='%'){i++;continue;}
       if(m=/^\\begin\s*\{(\w+\*?)\}/.exec(R)){ const w=m[1],end='\\end{'+w+'}';let d=0,j=i;for(;;){const a=s.indexOf('\\begin{'+w+'}',j+1),b=s.indexOf(end,j+1);if(b<0){j=s.length;break;}if(a>=0&&a<b){d++;j=a;}else if(d){d--;j=b;}else{j=b;break;}} let t=s.slice(i+m[0].length,j),z=copy(e);i=j+end.length;
         if(/^(axis|semilogxaxis|semilogyaxis|loglogaxis)$/.test(w)){if(w==='axis')safe('axis',()=>axis(t,z));else lose('對數坐標的圖沒讀到',w);continue;} if(!/^(scope|scriptsize|footnotesize|small|tiny|large|normalsize|pgfonlayer|center)$/.test(w)){lose('這個區塊沒讀到',w);continue;} t=t.trim();if(w==='pgfonlayer')t=t.replace(/^\{\w+\}/,'');if(t[0]==='['){const q=close(t,0);safe(t.slice(0,q+1),()=>opts(z,vars(t.slice(1,q),z.v)));t=t.slice(q+1);} const hx=/^\s*\\clip\s*([^;]*);\s*((?:\\foreach \\i in \{-?\d+,\.\.\.,-?\d+\} \\draw\[[^\]]*very thin\] \(\{[^;]*\\i\*[^;]*;\s*)+)$/.exec(t); if(hx){ /* 工具自己畫的斜線區 */ const q=[...hx[2].matchAll(/\\draw\[(.*?),? ?very thin\] [^;]*?\{\((-?[\d.]+)\+[^;]*?\{\((-?[\d.]+)\+/g)],c=q[0]&&q[0][1].replace(/^color=/,'')||'black',pn=q.length>1?'crosshatch':+q[0][3]>+q[0][2]?'north east lines':'north west lines';safe('斜線',()=>path(z,`[pattern=${pn},pattern color=${c}] `+vars(hx[1],z.v),{draw:false,fill:true}));continue; }
@@ -299,9 +302,9 @@ function picture(body,popt,G){
       if(m=/^\\(?:def|gdef|edef)\s*\\([a-zA-Z]+)\s*(?=\{)/.exec(R)){const [b,j]=argOf(R,m[0].length);e.v[m[1]]=vars(b,e.v);i+=j;continue;} if(m=/^\\(?:re)?newcommand\*?\s*\{?\\([a-zA-Z]+)\}?\s*(?=\{)/.exec(R)){const [b,j]=argOf(R,m[0].length);e.v[m[1]]=vars(b,e.v);i+=j;continue;}
       if(m=/^\\(tikzset|pgfplotsset|tikzstyle|definecolor|colorlet|tdplotsetmaincoords)(?![a-zA-Z])/.exec(R)){i+=defs(R,e);continue;}
       if(m=/^\\ifnum(.*?)(?:\\relax|(?=\\[a-zA-Z]|\s))/.exec(R)){ let d=0,el=-1,j=-1;const re=/\\(if[a-z]*|else|fi)(?![a-zA-Z])/g;re.lastIndex=m[0].length;for(let q;q=re.exec(R);){if(q[1]==='fi'){if(!d){j=q.index;break;}d--;}else if(q[1]==='else'){if(!d)el=q.index;}else d++;} if(j<0){lose('條件判斷沒讀到',R.slice(0,60));i=s.length;continue;} let C=/^\\ifnum\s*(\S+?)\s*([<>=])\s*(-?(?:\d+|\\[a-zA-Z]+))\s*(?:\\relax)?/.exec(R); const ok=C&&safe(R.slice(0,60),()=>{const a=num(vars(C[1],e.v)),b=num(vars(C[3],e.v));return C[2]==='='?a===b:C[2]==='<'?a<b:a>b;}); if(ok===undefined||!C){if(!C)lose('條件判斷沒讀到',R.slice(0,60));}else run(ok?R.slice(C[0].length,el<0?j:el):el<0?'':R.slice(el+5,j),e); i+=j+3;continue; }
-      if(m=/^\\(draw|path|filldraw|fill|shadedraw|shade|clip|node|coordinate|pic|useasboundingbox|matrix|graph|calendar|datavisualization)(?![a-zA-Z])/.exec(R)){ const j=semi(R,0); let t=R.slice(m[0].length,j);const full=R.slice(0,j);i+=j+1; const k=m[1]; if(k==='useasboundingbox')continue; if(/^(matrix|graph|calendar|datavisualization|shadedraw|shade)$/.test(k)&&!/^shade/.test(k)){lose('\\'+k+' 沒讀到',full);continue;}
+      if(m=/^\\(draw|path|filldraw|fill|shadedraw|shade|clip|node|coordinate|pic|pattern|useasboundingbox|matrix|graph|calendar|datavisualization)(?![a-zA-Z])/.exec(R)){ const j=semi(R,0); let t=R.slice(m[0].length,j);const full=R.slice(0,j);i+=j+1; const k=m[1]; if(k==='useasboundingbox')continue; if(/^(matrix|graph|calendar|datavisualization|shadedraw|shade)$/.test(k)&&!/^shade/.test(k)){lose('\\'+k+' 沒讀到',full);continue;}
         const pv=/plot/.test(t)?(/variable\s*=\s*\{?\\([a-zA-Z]+)/.exec(t)||[])[1]||'x':null, v=pv&&pv in e.v?Object.fromEntries(Object.entries(e.v).filter(q=>q[0]!==pv)):e.v; t=vars(t,v);
-        safe(vars(full,v),()=>{ if(k==='node'||k==='coordinate'||k==='pic')path(e,k+' '+t,{draw:false,fill:false}); else {if(/^shade/.test(k))soft.add('漸層會改成單一顏色');path(e,t,{draw:/draw/.test(k),fill:/fill|shade/.test(k),clip:k==='clip'});} }); continue; }
+        safe(vars(full,v),()=>{ if(k==='node'||k==='coordinate'||k==='pic')path(e,k+' '+t,{draw:false,fill:false}); else {if(/^shade/.test(k))soft.add('漸層會改成單一顏色');path(e,t,{draw:/draw/.test(k),fill:/fill|shade|pattern/.test(k),clip:k==='clip'});} }); continue; }
       if(m=/^\\(tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|centering|noindent|bfseries|relax|makeatletter|makeatother|par|begingroup|endgroup)(?![a-zA-Z])/.exec(R)){i+=m[0].length;continue;} if(m=/^\\(usetikzlibrary|usepgfplotslibrary|pgfdeclarelayer|pgfsetlayers|label|caption|usepackage)(\[.*?\])?\{[^}]*\}/.exec(R)){i+=m[0].length;continue;}
       if(m=/^\\([a-zA-Z]+)/.exec(R),m&&m[1] in e.v){s=s.slice(0,i)+e.v[m[1]]+s.slice(i+m[0].length);continue;}
       const j=semi(R,0);lose('這一句沒讀到',vars(R.slice(0,j+1),e.v));i+=Math.max(1,j+1); } }
@@ -320,15 +323,33 @@ function picture(body,popt,G){
         if(s.startsWith('coordinates')){const j0=s.indexOf('{'),j=close(s,j0);tail=s.slice(j+1);q(`\\draw[${op}] plot coordinates {${s.slice(j0+1,j)}}${tail.replace(/\\closedcycle/,'-- cycle')};`);return;} if(s[0]==='{'||s[0]==='('){const j=close(s,0);let b=s.slice(1,j);tail=s.slice(j+1); const P=s[0]==='('?split(b).map(unb):null; const fx=z=>{z=z.replace(/(^|[^a-zA-Z\\])x(?![a-zA-Z])/g,'$1\\x ');if(rad)z=z.replace(/\b(sin|cos|tan)\s*\(/g,'$1(deg(1)*');return z;}; if(P&&P.length!==2)no('這種 \\addplot 沒讀到'); q(`\\draw[${D0}${op}] plot (${P?`{${fx(P[0])}},{${fx(P[1])}}`:`\\x,{${fx(b)}}`})${tail};`);return;} no('這種 \\addplot 沒讀到'); }); clip=c0; });
     const LG=/\\(legend|addlegendentry)\b/.test(R);if(LG){lose('圖例沒有畫','legend');R=R.replace(/\\legend\s*\{[^]*?\}\s*;?|\\addlegendentry\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*;?/g,'');} const keep=clip;run(R,e);clip=keep; }
 
+  /* 先後順序：工具平常是格線、塗色、線、點、文字。原本的程式碼如果是後畫的蓋住先畫的，就分層：
+     實色的塗色蓋到前面的線、點或有底色的文字，格線畫在塗色上面，線畫過有底色的文字，都從上一層開始疊 */
+  function layers(){ const F=Fig.build('free',S), Q=new Map(), base=i=>(/^(?:n:)?([po]\d+)/.exec(i)||[])[1], isG=new Set(S.obj.filter(o=>o.t==='grid').map(o=>o.id)), last=++sq;
+    const bb=q=>[Math.min(...q.map(p=>p[0])),Math.min(...q.map(p=>p[1])),Math.max(...q.map(p=>p[0])),Math.max(...q.map(p=>p[1]))], hit=(a,b,m=.02)=>a[0]<b[2]-m&&b[0]<a[2]-m&&a[1]<b[3]-m&&b[1]<a[3]-m;
+    const dseg=(p,a,b)=>{const v=sub(b,a),l=v[0]**2+v[1]**2||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*v[0]+(p[1]-a[1])*v[1])/l));return dist(p,add(a,v,t));};
+    const inside=(A,p)=>{const B=A.b;if(p[0]<B[0]||p[0]>B[2]||p[1]<B[1]||p[1]>B[3])return false;let n=0;for(const l of A.g)for(let i=0,j=l.length-1;i<l.length;j=i++){if(dseg(p,l[i],l[j])<.04)return false;if((l[i][1]>p[1])!==(l[j][1]>p[1])&&p[0]<(l[j][0]-l[i][0])*(p[1]-l[i][1])/(l[j][1]-l[i][1])+l[i][0])n^=1;}return !!n;};
+    const dens=q=>{const r=[];for(let i=1;i<q.length;i++){const n=Math.min(80,Math.ceil(dist(q[i-1],q[i])/.12)||1);for(let k=0;k<n;k++)r.push(lerp(q[i-1],q[i],(k+.5)/n));}return r;};
+    const put=(key,s,x)=>{if(!Q.has(key))Q.set(key,{key,s,A:[],T:[],G:[],N:[],D:[],B:[]});const it=Q.get(key);for(const k in x)it[k].push(x[k]);};
+    F.P.forEach(p=>{const id=base(p.id),s=sqm.get(id)??last;if(p.ghost||!id)return;const q=p.pts.map(m=>Fig.cm(F,m)),b=bb(q);if(p.area)put(id,s,{[trans.has(p.id)||p.s.f!=='l'&&p.s.f!=='s'?'T':'A']:{b,op:p.s.f==='l'||p.s.f==='s',g:p.loops.map(l=>l.map(m=>Fig.cm(F,m)))}});else if(isG.has(id)){if(!Q.has(id)||!Q.get(id).G.length)put(id,s,{G:{b}});else{const g=Q.get(id).G[0].b;g[0]=Math.min(g[0],b[0]);g[1]=Math.min(g[1],b[1]);g[2]=Math.max(g[2],b[2]);g[3]=Math.max(g[3],b[3]);}}else if(p.dot)put(id,s,{D:{b,d:q}});else put(id,s,{N:{b,d:dens(p.closed?[...q,q[0]]:q)}});});
+    const size=l=>{const w=tw(l.s,l.sm)/2,v=VEC[{c:'c'}[l.an]||l.an]||[0,0],c=[l.p[0]+Math.sign(v[0])*(l.g+w),l.p[1]+Math.sign(v[1])*(l.g+.17)];return {c,b:[c[0]-w-l.bp,c[1]-.17-l.bp,c[0]+w+l.bp,c[1]+.17+l.bp]};};
+    labels.forEach(l=>{if(!l.id)return;const z=size(l);l.c0=z.c;if(l.bg)put(l.id,l.sq,{B:{b:z.b}});});
+    const L=[...Q.values()].sort((a,b)=>a.s-b.s); let cur=0, now=[]; const lay={}, areas=[];
+    for(const it of L){ const Z=[...it.A,...it.T], over=(A,d)=>hit(A.b,d.b,-.01)&&d.d.some(p=>inside(A,p)), inB=(B,d)=>d.d.some(p=>p[0]>B.b[0]+.03&&p[0]<B.b[2]-.03&&p[1]>B.b[1]+.03&&p[1]<B.b[3]-.03);
+      const bump=now.some(o=>it.A.some(A=>o.N.some(d=>over(A,d))||o.D.some(d=>over(A,d))||o.B.some(B=>hit(A.b,B.b)))||it.G.some(g=>[...o.A,...o.T,...o.B].some(A=>hit(g.b,A.b)))||o.B.some(B=>[...it.N,...it.D].some(d=>inB(B,d))));
+      if(bump){cur++;now=[];} let z=cur; if(it.T.length&&!it.A.length){z=0;areas.forEach(([A,k])=>{if(it.T.some(t=>hit(t.b,A.b))){z=Math.max(z,k);if(it.T.some(t=>t.op))soft.add('半透明的塗色疊在一起時，顏色會有點不同');}});}
+      it.A.forEach(A=>{areas.push([A,z]);labels.forEach(l=>{if(l.sq<it.s&&l.c0&&inside(A,l.c0))soft.add('被後面的塗色蓋住的文字會顯示出來');});}); lay[it.key]=z; if(z===cur)now.push(it); }
+    if(!cur)return; S.obj.forEach(o=>{o.z=lay[o.id]??cur;}); S.pts.forEach(p=>{if(lay[p.id])p.z=lay[p.id];else if(p.d!=='none')p.z=0;const n=lay['n:'+p.id];if(n!==undefined)p.lz=n;}); }
+
   const e=copy(base); Object.assign(e.v,G.v); if(G.sty['every picture'])opts(e,G.sty['every picture']); opts(e,vars(popt||'',e.v));
   const k0=Math.abs(e.M[1])+Math.abs(e.M[2])<1e-9&&Math.abs(e.X[1])+Math.abs(e.Y[0])<1e-9&&e.M[0]*e.X[0]>0&&Math.abs(e.M[0]*e.X[0]-e.M[3]*e.Y[1])<1e-9?e.M[0]*e.X[0]:1, u=k0>=.3&&k0<=3?+k0.toFixed(5):1;
-  safe('整張圖',()=>run(body,e)); angs.forEach(a=>safe('角度記號',()=>putAng(a)));
+  try{safe('整張圖',()=>run(body,e));}catch(x){if(!(x instanceof Big))throw x;lose('圖太大，後面的部分沒有讀');} budget=1e9; angs.forEach(a=>safe('角度記號',()=>putAng(a)));
   // 文字：在畫出來的點或具名的點旁邊、而且很短，就當成那個點的名稱
   const nk=p=>key.get(Math.round(p[0]*500)+','+Math.round(p[1]*500)), co=new Set(Object.values(names).filter(q=>q.co).map(q=>nk(q.p)));
-  labels.forEach(l=>{ const id=nk(l.p),q=id&&pt(id); const plainS=l.s.replace(/\\[a-zA-Z]+|[${}_^']/g,''); if(q&&!l.moved&&!q.n&&l.an!=='c'&&plainS.length<=9&&!/[\u3400-\u9fff]{3}/.test(l.s)&&(q.d!=='none'||co.has(id)&&/^\$?[A-Z]/.test(l.s))){q.n=l.s;q.an=l.an;if(l.sm)q.sm=true;if(l.bg)q.bg=true;q.g=+l.g.toFixed(3);const c=near(l.c);if(c!=='k'||S.st[id])S.st['n:'+id]={c};n++;return;}
-    const a=nid('p'),by=l.by&&l.by.t==='mid'?{t:'mid',a:pid(l.by.a),b:pid(l.by.b)}:null; S.pts.push({id:a,n:'',x:l.p[0],y:l.p[1],d:'none',tx:1,...(by&&by.a!==by.b?{by}:{})}); const o=obj({t:'text',a,s:l.s,...(l.an!=='c'?{an:l.an,g:+l.g.toFixed(3)}:{}),...(l.sm?{sm:true}:{}),...(l.bg?{bg:true}:{})}); const c=near(l.c);if(c!=='k')S.st[o]={c}; n++; });
+  labels.forEach(l=>{ const id=nk(l.p),q=id&&pt(id); const plainS=l.s.replace(/\\[a-zA-Z]+|[${}_^']/g,''); if(q&&!l.moved&&!q.n&&l.an!=='c'&&plainS.length<=9&&!/[\u3400-\u9fff]{3}/.test(l.s)&&(q.d!=='none'||co.has(id)&&/^\$?[A-Z]/.test(l.s))){q.n=l.s;q.an=l.an;if(l.sm)q.sm=true;if(l.bg||l.bd){if(l.bg)q.bg=l.bg;if(l.bd)q.bd=l.bd;q.bp=+l.bp.toFixed(3);}l.id='n:'+id;q.g=+l.g.toFixed(3);const c=near(l.c);if(c!=='k'||S.st[id])S.st['n:'+id]={c};n++;return;}
+    const a=nid('p'),by=l.by&&l.by.t==='mid'?{t:'mid',a:pid(l.by.a),b:pid(l.by.b)}:null; S.pts.push({id:a,n:'',x:l.p[0],y:l.p[1],d:'none',tx:1,...(by&&by.a!==by.b?{by}:{})}); const o=obj({t:'text',a,s:l.s,...(l.an!=='c'?{an:l.an,g:+l.g.toFixed(3)}:{}),...(l.sm?{sm:true}:{}),...(l.bg?{bg:l.bg}:{}),...(l.bd?{bd:l.bd}:{}),...(l.bg||l.bd?{bp:+l.bp.toFixed(3)}:{})}); l.id=o; const c=near(l.c);if(c!=='k')S.st[o]={c}; n++; });
   const r4=v=>+(v/u).toFixed(4); S.u=u; S.pts.forEach(q=>{q.x=String(r4(q.x));q.y=String(r4(q.y));}); S.obj.forEach(o=>{if(o.t==='circ')o.r=String(r4(o.r));if(o.t==='eli'){o.rx=String(r4(o.rx));o.ry=String(r4(o.ry));}if(o.t==='grid'){o.s=String(r4(o.s));o.o=o.o.map(r4);}if(o.t==='pat')o.q=o.q.map(l=>l.map(p=>p.map(r4)));if(o.t==='fn')o.k=o.k.map(v=>+(v/u).toFixed(6));});
-  S.fs=G.fs; return {S,miss,soft:[...soft],n}; }
+  S.fs=G.fs; safe('先後順序',layers); return {S,miss,soft:[...soft],n}; }
 
 /* ---------- 定義（圖外面或裡面） ---------- */
 function view3(az,el){const a=az*D,b=el*D;return [[Math.cos(a),Math.sin(a)*Math.sin(b)],[-Math.sin(a)*-1,-Math.cos(a)*Math.sin(b)*-1],[0,Math.cos(b)]];}

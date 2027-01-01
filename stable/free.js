@@ -137,11 +137,13 @@ KIND.free=(h,S)=>{ const {add,dot,pt,lab,area,st}=h, u=S.u, R=solve(S,h.rd); let
     else if(o.t==='tick'&&o.arc){ const g0=R.geo(o.g),r=g0&&g0.k==='C'&&arcOf(R,o,g0); if(!r){lost++;return;} const m=(r[0]+r[1])/2; for(let k=0;k<(o.m||1);k++){const t=m+(k-((o.m||1)-1)/2)*(.09/u/g0.r)/D,v=[Math.cos(t*D),Math.sin(t*D)];add(id,[pt(add2(g0.c,v,g0.r+.1/u)),pt(add2(g0.c,v,g0.r-.1/u))],{w:2},{gm:along(g0,m)});} }
     else if(o.t==='tick'||o.t==='chev'||o.t==='len'){ const a=R.at(o.a),b=R.at(o.b); if(!a||!b||dist(a,b)<1e-9){lost++;return;}
       if(o.t!=='len')(o.t==='tick'?ticks:chev)(h,g,id,a,b,o.m); else {let m=mid(a,b),v=uni(sub(b,a));let w=[-v[1],v[0]];const own=o.g&&R.ob[o.g.split('.')[0]],Q=own&&own.t==='poly'?own.p.map(R.at).filter(Boolean):[],ce=Q.length?Q.reduce((s,p)=>add2(s,p,1/Q.length),[0,0]):cen;if(dot2(w,sub(m,ce))<-1e-9)w=[-w[0],-w[1]];if(o.sd)w=[-w[0],-w[1]];const k=o.k||'n',off=(+o.of||.4)/u;if(k==='dim'){add(id,[pt(add2(a,w,off)),pt(add2(b,w,off))],{w:1},{tip:'stealth',tipE:true,tipS:true});m=add2(m,w,off);}else if(k==='cur'){const L=Array.from({length:25},(_,i)=>add2(add2(a,sub(b,a),i/24),w,off*4*(i/24)*(1-i/24)));add(id,L.map(q=>pt(q)),{w:1,d:'d'});m=add2(m,w,off);}lab(id+'l',{tex:unit(o.s||r2(dist(a,b))),at:k==='n'?[pt(m),pt(add2(a,sub(b,a),.4)),pt(add2(a,sub(b,a),.6))]:[pt(m)],ang:Math.atan2(w[1],w[0]),gap:.09});} }
-    else if(o.t==='text'){ const p=R.at(o.a);if(p)lab(id,{tex:(o.sm?'\\scriptstyle ':'')+unit(o.s||'文字'),bg:o.bg,exact:!!o.an,at:[pt(p)],...(o.an?{dirs:[o.an],gap:+o.g||0}:{dirs:['c']}),stay:1,first:1}); }
+    else if(o.t==='text'){ const p=R.at(o.a);if(p)lab(id,{tex:(o.sm?'\\scriptstyle ':'')+unit(o.s||'文字'),bg:o.bg,bd:o.bd,...(o.bg||o.bd?{bp:o.bp??(o.bd||o.bg!==true?.1:.04)}:{}),exact:!!o.an,at:[pt(p)],...(o.an?{dirs:[o.an],gap:+o.g||0}:{dirs:['c']}),stay:1,first:1}); }
   });
   S.pts.forEach(p=>{ const v=R.at(p.id); if(!v){lost++;return;} if(p.tx)return; const d=p.d||'none'; if(d==='none'||h.off(p.id))h.P.push({id:p.id,ghost:1,mk:1,dot:1,h:p.id,pts:[pt(v)],s:st(p.id)}); else dot(p.id,pt(v),d==='open',{c:'k',w:2},{h:p.id});
     if(p.n){ const L=(link[p.id]||[]).filter(Boolean).map(q=>uni(sub(q,v))), s=L.reduce((a,b)=>add2(a,b),[0,0]), A={e:[1,0],ne:[.7,.7],n:[0,1],nw:[-.7,.7],w:[-1,0],sw:[-.7,-.7],s:[0,-1],se:[.7,-.7]}; const D8=['ne','n','nw','e','w','se','s','sw']; const D9=len(s)<.05?D8:D8.slice().sort((a,b)=>dot2(A[a],s)-dot2(A[b],s));
-      lab('n:'+p.id,{tex:(p.sm?'\\scriptstyle ':'')+textTex(p.n),bg:p.bg,exact:!!p.an,at:[pt(v)],...(p.an?{dirs:[p.an],stay:1,first:1,gap:+p.g||0}:{dirs:D9,gap:d==='none'?.07:.1}),c:st(p.id).c}); } });
+      lab('n:'+p.id,{tex:(p.sm?'\\scriptstyle ':'')+textTex(p.n),bg:p.bg,bd:p.bd,...(p.bg||p.bd?{bp:p.bp??(p.bd||p.bg!==true?.1:.04)}:{}),exact:!!p.an,at:[pt(v)],...(p.an?{dirs:[p.an],stay:1,first:1,gap:+p.g||0}:{dirs:D9,gap:d==='none'?.07:.1}),c:st(p.id).c}); } });
+  // 讀進來的圖照原本的先後順序疊：z 是第幾層，沒有寫的（後來才畫的）放最上層
+  const mz=Math.max(0,...S.obj.map(o=>o.z||0),...S.pts.map(p=>p.z||0)); if(mz){const Z=new Map([...S.obj,...S.pts].map(o=>[o.id,o])),lay=i=>{const o=Z.get(base(i));return o?(/^n:/.test(i)&&o.lz!==undefined?o.lz:o.z)??mz:mz;};h.P.forEach(p=>p.lay=lay(p.id));h.L.forEach(l=>l.lay=lay(l.id));}
   if(lost)h.notes.push('有些東西目前沒有位置（例如兩條線現在不相交），拖回來就會出現');
   return G; };
 
@@ -355,7 +357,7 @@ function extra(id){ const s=S(),b=base(id),R=solve(s); if(!b)return ''; const de
   if(o.t==='eli')r+=row('半長','橫'+inp(p+'rx','s')+'直'+inp(p+'ry','s'))+row('轉',rng(p+'rot',-90,90,1,'旋轉'));
   if(o.t==='arc')r+=row('種類',seg(p+'m',[['arc','弧'],['sec','扇形'],['cho','弓形']],'種類'))+chk(p+'fl','換成另一邊');
   if(o.t==='spl'&&!o.cl)r+=row('箭頭',seg(p+'ar',[[0,'無'],[1,'一端'],[2,'兩端']],'箭頭')); if(o.t==='len')r+=row('標法',seg(p+'k',[['n','只寫字'],['dim','雙箭頭'],['cur','弧線']],'標法'))+(o.k&&o.k!=='n'?row('離線多遠',rng(p+'of',.2,2,.1,'離線多遠')):'')+chk(p+'sd','換到另一側');
-  if(o.t==='text')r+=chk(p+'sm','小字')+chk(p+'bg','白底（遮住後面的線）');
+  if(o.t==='text')r+=chk(p+'sm','小字')+row('底色',seg(p+'bg',[['','無'],...[['#ffffff','白'],['#fff3a6','黃'],['#dbe5ff','藍'],['#ffdcdc','紅'],['#d9f2dc','綠'],...(typeof o.bg==='string'&&o.bg&&!BGS.includes(o.bg)?[[o.bg,'原本的顏色']]:[])].map(([c,t])=>[c,c?`<i class="bgc" style="background:${esc(c)}"></i>`:t,c?t:''])],'底色'))+chk(p+'bd','加外框');
   if(o.t==='fn')r+=row('y =',inp(p+'s','w'))+row('x 從',inp(p+'lo','s')+'到'+inp(p+'hi','s'))+row('箭頭',seg(p+'ar',[[0,'無'],[1,'一端'],[2,'兩端']],'箭頭')); if(o.t==='grid')r+=row('一格',inp(p+'s','s')); if(o.t==='pat'&&!o.f&&!o.cl)r+=row('箭頭',seg(p+'ar',[[0,'無'],[1,'一端'],[2,'兩端']],'箭頭'));
   if(o.pl&&!/n$/.test(id))r+=row('名稱',mi(p+'n','w','不寫'));
   if(o.t==='ang'){ const a=angOf(R,o); if(!/l$/.test(id)&&!o.sq)r+=row('弧線',seg(p+'m',[[1,'一條'],[2,'兩條'],[3,'三條']],'弧線'))+row('弧的大小',rng(p+'r',.6,3,.1,'弧的大小')); if(!o.sq)r+=chk(p+'dg','寫度數')+(o.dg||/l$/.test(id)?'':row('寫別的',mi(p+'s','w','例如 theta')))+chk(p+'big','標大於 180° 的那一邊'); if(a&&!o.big)r+=row('角度',qi('ang:'+b,r2(a.w),'角度')+'° <span class="note" style="margin:0">改數字，線會跟著轉</span>'); }
@@ -377,8 +379,10 @@ const PANEL=s=>{ const R=solve(s), T=s.pts.filter(p=>!p.tx&&(!p.im||p.n||p.d!=='
 FigUI.PANEL.free=PANEL;
 FigUI.EXT.free={name,extra,group,txt};
 // 這一版認得的圖形種類和畫法（比較新的版本畫的圖可能有沒看過的）
+const BGS=['#ffffff','#fff3a6','#dbe5ff','#ffdcdc','#d9f2dc'];
 const BY='mid,add,xy,sym,foot,ref,vec,pj,cir,fab,cc,ic,reg,tan,tdir,bis,on,int'.split(','), OB={seg:{k:['seg','ray','line'],hp:['s','d','n']},poly:{},circ:{},arc:{m:['arc','sec','cho']},eli:{},spl:{},ang:{},tick:{},chev:{},len:{k:['n','dim','cur']},text:{},fill:{},fn:{},grid:{},pat:{}};
-const known=s=>s.pts.every(p=>(!p.by||BY.includes(p.by.t))&&(!p.d||['dot','open','none'].includes(p.d)))&&s.obj.every(o=>OB[o.t]&&Object.entries(OB[o.t]).every(([k,L])=>o[k]===undefined||o[k]===''||L.includes(o[k])));
+const okBg=v=>v===undefined||v===null||v===''||typeof v==='boolean'||/^#[0-9a-f]{6}$/i.test(v), okBd=v=>v===undefined||v===null||v===''||typeof v==='boolean'||Fig.okCol(v), okN=v=>v===undefined||v===null||typeof v==='number'&&isFinite(v);
+const known=s=>[['p',s.pts],['o',s.obj]].every(([c,L])=>L.every(o=>new RegExp('^'+c+'\\d+$').test(o.id)&&okBg(o.bg)&&okBd(o.bd)&&[o.z,o.lz,o.bp].every(okN)))&&s.pts.every(p=>(!p.by||BY.includes(p.by.t))&&(!p.d||['dot','open','none'].includes(p.d)))&&s.obj.every(o=>OB[o.t]&&Object.entries(OB[o.t]).every(([k,L])=>o[k]===undefined||o[k]===''||L.includes(o[k])));
 return {known,smooth,TOOL,attach:a=>{api=a;},bar,hint,pick,down,move,up,done,cancel,overlay,paper,ghost,grab,pull,drop:drop2,del,setq,base,solve,bakeSel:id=>api.mut(s=>{const p=s.pts.find(q=>q.id===base(id));if(p)bake(s,solve(s),p);}),get tool(){return tool;},setReg(k){regN=k;pend=[];cur=null;api.redraw();},leave(){cur=null;ghost();},stop(){pend=[];cur=null;},get busy(){return pend.length>0;},reset(){tool='sel';pend=[];cur=null;press=null;},
  rename:(s,path,v)=>{const m=/^pts\.(\d+)\.n$/.exec(path);if(m){rename(s,+m[1],v,s.pts[+m[1]].n);return true;}return false;}};
 })();

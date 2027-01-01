@@ -33,12 +33,12 @@ function draw(){
   const fr=doc.kind==='free'; const s=view.s,PX=Fig.PT*s,X=v=>(view.x+v*s).toFixed(2),Y=v=>(view.y-v*s).toFixed(2); let hA='',hB='',hC='',hD=''; // 由下到上：塗色、坐標軸、線、點
   // 線條本身由 render.js 畫，這裡只加上看不見、讓滑鼠點得到的部分
   const o=(fr?Free.paper():'')+MathFigure.paint(F,{s,X,Y,css,bw:doc.bw,each:(p,g)=>{ const on=sel===p.id;
-    if(p.ghost){const [x,y]=Fig.cm(F,p.pts[0]);if(p.mk)hD+=`<circle class="mkp" cx="${X(x)}" cy="${Y(y)}" r="${on?6:3}" fill="#fff" stroke="#2340b8" stroke-width="${on?2.4:1.2}" stroke-opacity="${on?1:.45}"/>`;hD+=`<circle data-id="${p.id}" data-h="${p.h}" cx="${X(x)}" cy="${Y(y)}" r="14" fill="transparent"/>`;return;}
-    if(p.area){hA+=`<path data-id="${p.id}" class="ar" d="${g.d}" fill-rule="evenodd" fill="${on?'#2340b82b':'transparent'}"/>`;return;}
+    if(p.ghost){const [x,y]=Fig.cm(F,p.pts[0]);if(p.mk)hD+=`<circle class="mkp" cx="${X(x)}" cy="${Y(y)}" r="${on?6:3}" fill="#fff" stroke="#2340b8" stroke-width="${on?2.4:1.2}" stroke-opacity="${on?1:.45}"/>`;hD+=`<circle data-id="${esc(p.id)}" data-h="${esc(p.h)}" cx="${X(x)}" cy="${Y(y)}" r="14" fill="transparent"/>`;return;}
+    if(p.area){hA+=`<path data-id="${esc(p.id)}" class="ar" d="${g.d}" fill-rule="evenodd" fill="${on?'#2340b82b':'transparent'}"/>`;return;}
     if(p.dot){const {x,y}=g;if(on)hD+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${5*PX}" fill="none" stroke="#2340b8" stroke-width="2"/>`;
-      hD+=`<circle data-id="${p.id}" ${p.h?`data-h="${p.h}"`:''} cx="${X(x)}" cy="${Y(y)}" r="${Math.max(p.h?14:10,3*PX)}" fill="transparent"/>`;return;}
+      hD+=`<circle data-id="${esc(p.id)}" ${p.h?`data-h="${esc(p.h)}"`:''} cx="${X(x)}" cy="${Y(y)}" r="${Math.max(p.h?14:10,3*PX)}" fill="transparent"/>`;return;}
     if(on)hB+=`<${g.tag} points="${g.pts}" fill="none" stroke="#2340b8" stroke-opacity=".22" stroke-width="${g.lw+9}"/>`;
-    const t=`<${g.tag} data-id="${p.id}" points="${g.pts}" fill="none" stroke="transparent" stroke-width="${p.light?7:15}"/>`; if(p.light)hA=t+hA;else if(p.id==='axis')hB=t+hB;else hC+=t; }});
+    const t=`<${g.tag} data-id="${esc(p.id)}" points="${g.pts}" fill="none" stroke="transparent" stroke-width="${p.light?7:15}"/>`; if(p.light)hA=t+hA;else if(p.id==='axis')hB=t+hB;else hC+=t; }});
   // 細的、後面的先墊底，曲線和點在上面才點得到
   $('svg').innerHTML=o+hA+hB+hC+hD+(fr?'<g id="fov">'+Free.overlay()+'</g>':'');
   const f=S.fs*Fig.PT*s;
@@ -73,6 +73,7 @@ function selbar(force){
   $('sel').innerHTML='<span class="hint">'+(doc.student?`現在看到的是學生版${tea.length?'，有 '+tea.length+' 項只印在教師版。':'。點圖上的東西，可以設成只印在教師版。'}`:(fr?Free.hint():(k0==='func'&&!S.tan.pt?'':FigUI.HINT[k0]||'')+'點線條、點或文字，旁邊會跳出顏色和其他選項。'))+'</span>'+(fr||doc.student?'':'<button class="t" data-a="note">＋ 加文字</button>')+(hid.length?`<button class="t" data-a="show">顯示隱藏的 ${hid.length} 項</button>`:'');
   const box=$('pop'); if(!pop||!sel){box.hidden=true;box.textContent='';popKey='';return;}
   const nt=noteOf(S,sel), k=[k0,sel,!!S.pos[sel],doc.bw].join(); const c=l?l.c:p.s.c;
+  {const b=box.querySelector('.ph b');if(b&&k===popKey)b.textContent=FigUI.name(sel,k0,!!l);}
   if(k!==popKey||force){ const fresh=box.hidden||popKey.split(',')[1]!==sel; popKey=k; const num=isNum(sel), ax=sel==='axis', W=[[1,wI(1),'細'],[2,wI(2),'中'],[3,wI(3),'粗']], line=fig.P.some(x=>x.id===sel&&!x.dot&&!x.area&&!x.ghost);
     box.innerHTML=`<div class="ph"><b>${esc(FigUI.name(sel,k0,!!l))}</b><button class="x" data-a="close" aria-label="關閉">✕</button></div>`
      +(l&&!num?FigUI.mx('ltxt',`<input class="f w tx" id="ltxt" aria-label="標籤文字" autocomplete="off" value="${esc(nt?nt.s:S.txt[sel]!==undefined?S.txt[sel]:friendly(l.tex))}">`,'w'):'')
@@ -151,7 +152,7 @@ function sync(){
   all('[data-tea]').forEach(e=>{e.checked=!!(S.st[e.dataset.tea.split(' ')[0]]||{}).t;});
   all('[data-e]').forEach(e=>{e.textContent=fig.errs[e.dataset.e]||'';});
   all('[data-n]').forEach(e=>{e.textContent=get(S,e.dataset.n);});
-  all('[data-s]').forEach(g=>{const v=String(get(S,g.dataset.s));g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));});
+  all('[data-s]').forEach(g=>{let v=get(S,g.dataset.s);if(/\.bg$/.test(g.dataset.s))v=v===true?'#ffffff':v||'';v=String(v);g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));});
   if($('echo')){try{$('echo').innerHTML=html('y='+Fig.tex(Fig.simp(Fig.parse(S.expr))));}catch(e){$('echo').textContent='（還沒打完）';}}
   showMath();
   document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===key(doc.kind,S)));
@@ -186,7 +187,7 @@ $('panel').addEventListener('change',e=>{const D=e.target.dataset;if(D.tea){cons
 $('panel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='quick')$('qgo').click();});
 for(const R of [$('panel'),$('pop')])R.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.closest('[data-s]'),D=b.dataset;
   if(D.tab){tab=D.tab;sync();}
-  else if(g){const p=g.dataset.s,old=get(doc[doc.kind],p);const v=typeof old==='number'?+D.v:typeof old==='boolean'?D.v==='true':D.v;change(S=>{set(S,p,v);if(p==='ax.Opos')delete S.pos.O;if(p==='ax.npos'){delete S.pos.nx;delete S.pos.ny;}if(p==='ax.w'&&S.st.axis)delete S.st.axis.w;if(p==='mode')keepTri(S,v);});}
+  else if(g){const p=g.dataset.s,old=get(doc[doc.kind],p);const v=typeof old==='number'?+D.v:typeof old==='boolean'&&!/\.bg$/.test(p)?D.v==='true':D.v;change(S=>{set(S,p,v);if(p==='ax.Opos')delete S.pos.O;if(p==='ax.npos'){delete S.pos.nx;delete S.pos.ny;}if(p==='ax.w'&&S.st.axis)delete S.st.axis.w;if(p==='mode')keepTri(S,v);});}
   else if(D.tg)change(S=>set(S,D.tg,!get(S,D.tg)));
   else if(D.rm)change(S=>{const k=D.rm.split('.'),i=+k.pop();get(S,k.join('.')).splice(i,1);});
   else if(D.seg)change(S=>{ const L=S.segs,jo=g=>g.j||0; if(D.seg[0]==='-'){const j=+D.seg.slice(1);S.segs=L.filter(g=>jo(g)!==j);return;}
@@ -287,11 +288,11 @@ ro.observe(st);
 if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{cache.clear();if(!drag)draw();});
 /* ---------- 讀進 TikZ：貼上 → 先看預覽和沒讀到的地方 → 放進自由畫圖 ---------- */
 { const dlg=$('tk'),T0=$('tkt'),W=()=>Math.max(200,Math.min(338,$('tkr').clientWidth-28)); let R=[],tm=0;
-  const li=(L,c)=>L.length?'<ul>'+L.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'';
+  const li=(L,c)=>L.length?'<ul>'+L.slice(0,12).map(t=>'<li>'+esc(t)+'</li>').join('')+(L.length>12?`<li>還有 ${L.length-12} 個</li>`:'')+'</ul>':'';
   const show=()=>{ const s=T0.value; if(!s.trim()){R=[];$('tkr').innerHTML='';return;} try{R=TikzIn.read(s);}catch(e){R=[];$('tkr').innerHTML='<p class="tkf no" style="display:block">程式碼的括號沒有成對，可能沒有貼完整。請從 \\begin{tikzpicture} 貼到 \\end{tikzpicture}。</p>';return;}
     if(!R.length){$('tkr').innerHTML='<p class="tkf no" style="display:block">這裡面找不到 TikZ 的圖。程式碼裡要有 \\begin{tikzpicture}。</p>';return;}
     $('tkr').innerHTML=R.map((r,i)=>{ let v='',ok=r.n>0; if(ok)try{v=MathFigure.render({kind:'free',S:r.S},{width:W(),height:250}).html;if(!known({kind:'free',S:r.S}))throw 0;}catch(e){ok=false;v='';} r.ok=ok; const t=R.length>1?'第 '+(i+1)+' 張圖':'讀到的圖';
-      return `<div class="tkf"><div class="tkv">${v||'<span class="note">沒有畫出東西</span>'}</div><div><h3>${t}</h3>${r.miss.length?`<p class="no">有 ${r.miss.length} 個地方讀不懂，${ok?'圖上沒有畫出來：':'所以畫不出來：'}</p>${li(r.miss)}`:ok?'<p>程式碼都讀到了。</p>':''}${ok&&r.soft.length?'<p>會跟原本有點不同：</p>'+li(r.soft):''}${ok?`<button class="go" data-tku="${i}">${r.miss.length?'先用這張，缺的自己補畫':'用這張圖'}</button>`:''}</div></div>`; }).join(''); };
+      return `<div class="tkf"><div class="tkv">${v||'<span class="note">沒有畫出東西</span>'}</div><div><h3>${t}</h3>${r.miss.length?`<p class="no">有 ${r.miss.length} 個地方讀不懂，${ok?'圖上沒有畫出來：':'所以畫不出來：'}</p>${li(r.miss)}`:ok?'<p>程式碼都讀到了。</p>':'<p>這段程式碼裡沒有線條、圖形或文字，可能沒有貼完整。</p>'}${ok&&r.soft.length?'<p>會跟原本有點不同：</p>'+li(r.soft):''}${ok?`<button class="go" data-tku="${i}">${r.miss.length?'先用這張，缺的自己補畫':'用這張圖'}</button>`:''}</div></div>`; }).join(''); };
   const open=()=>{closePop();if(doc.kind==='free')Free.stop();$('tkp').textContent=TikzIn.ASK;$('tkd').textContent='';dlg.showModal();show();T0.focus();};
   document.addEventListener('click',e=>{ if(e.target.closest('[data-tk]')){open();return;} const u=e.target.closest('[data-tku]'); if(!u)return; const r=R[+u.dataset.tku]; if(!r||!r.ok)return; push(); doc.kind='free'; doc.free=fill('free',clone(r.S)); sel=null; tab='cond'; Free.reset(); dlg.close(); render(true); hint('圖放進來了。點線條、點或文字就能改，拖點可以移動。按「上一步」會回到原來的圖。'); });
   T0.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(show,250);}); $('tkx').onclick=()=>dlg.close(); dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});

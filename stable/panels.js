@@ -14,9 +14,9 @@ const inp=(p,cls='',ph='',lab='')=>`<input class="f ${cls}" id="f-${p.replace(/\
 const mx=(id,h,c='')=>`<span class="mx ${c}">${h}<button type="button" class="mv" data-fx="${id}" hidden></button><button type="button" class="fx" data-fx="${id}" aria-label="開啟數學式編輯器">∑</button></span>`;
 const mi=(p,cls='',ph='',lab='')=>mx('f-'+p.replace(/\./g,'-'),inp(p,cls,ph,lab),cls);
 const chk=(p,t)=>`<label class="c"><input type="checkbox" id="f-${p.replace(/\./g,'-')}" data-p="${p}">${t}</label>`;
-const seg=(p,os,lab)=>`<div class="seg" role="group" aria-label="${lab}" data-s="${p}">${os.map(o=>`<button data-v="${o[0]}" ${o[2]?`title="${o[2]}" aria-label="${o[2]}"`:''}>${o[1]}</button>`).join('')}</div>`;
+const seg=(p,os,lab)=>`<div class="seg" role="group" aria-label="${lab}" data-s="${p}">${os.map(o=>`<button data-v="${esc(o[0])}" ${o[2]?`title="${o[2]}" aria-label="${o[2]}"`:''}>${o[1]}</button>`).join('')}</div>`;
 // 一個一個選要不要標：直接用「隱藏」記，和點圖上的東西再按「隱藏」是同一件事。d=1 是預設不標
-const hid=(ids,t,d)=>`<label class="c"><input type="checkbox" id="h-${ids.split(' ')[0]}" data-hid="${ids}"${d?' data-off="1"':''}>${t}</label>`;
+const hid=(ids,t,d)=>`<label class="c"><input type="checkbox" id="h-${ids.split(' ')[0]}" data-hid="${esc(ids)}"${d?' data-off="1"':''}>${t}</label>`;
 const nmv=(S,k)=>S.nm&&S.nm[k]&&!S.nm[k].includes('\\')?esc(S.nm[k]):k;
 const err=(...p)=>p.map(q=>`<p class="err" data-e="${q}"></p>`).join('');
 const row=(k,h)=>`<div class="r"><span class="k">${k}</span>${h}</div>`, eq=t=>`<span class="eq">${t}</span>`, note=t=>`<p class="note">${t}</p>`, fs=(t,h)=>`<fieldset><legend>${t}</legend>${h}</fieldset>`;
