@@ -134,9 +134,10 @@ const Fig = (() => {
   const COL={k:['黑','#000000','black'],b:['藍','#0000cc','blue!80!black'],r:['紅','#cc0000','red!80!black'],g:['綠','#008000','green!50!black'],o:['橘','#e67300','orange!90!black'],p:['紫','#800080','violet'],n:['咖啡','#996633','brown!80!black'],y:['灰','#808080','black!50']};
   // 顏色可以是上面的代號，也可以是 #rrggbb
   const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-  const hex=c=>COL[c]?COL[c][1]:c;
+  // 顏色只認色塊代號和 #六位數，其他一律當黑色：圖的資料可能是別人傳來的，不能原樣寫進畫面
+  const okCol=c=>typeof c==='string'&&(Object.hasOwn(COL,c)||/^#[0-9a-f]{6}$/i.test(c)), hex=c=>!okCol(c)?COL.k[1]:COL[c]?COL[c][1]:c;
   const mix=(h,t,k)=>'#'+rgb(h).map((v,i)=>Math.round(v*(1-k)+rgb(t)[i]*k).toString(16).padStart(2,'0')).join('');
-  const texCol=c=>{if(COL[c])return COL[c][2];const[r,g,b]=rgb(c);return `{rgb,255:red,${r};green,${g};blue,${b}}`;};
+  const texCol=c=>{if(!okCol(c))return 'black';if(COL[c])return COL[c][2];const[r,g,b]=rgb(c);return `{rgb,255:red,${r};green,${g};blue,${b}}`;};
   const WD={1:['細',.4,'thin'],2:['中',.8,'thick'],3:['粗',1.2,'very thick'],0:['很細',.2,'very thin']};
   const DS={s:['實線',null,''],d:['虛線',[3,3],'dashed'],t:['點線',[1,2],'dash pattern=on 1pt off 2pt']};
   const TIP={stealth:['燕尾',w=>`Stealth[length=${w.L}pt,width=${w.W}pt,inset=${w.I}pt]`],tri:['實心三角',w=>`Triangle[length=${w.L}pt,width=${w.W}pt]`],
@@ -169,7 +170,7 @@ const Fig = (() => {
     if(['bar','hist','norm','scat','box'].includes(kind)){let b=[1e9,1e9,-1e9,-1e9];F.P.filter(p=>p.id==='axis'&&!p.tick).forEach(p=>p.pts.forEach(q=>{const c=cm(F,q);b=[Math.min(b[0],c[0]),Math.min(b[1],c[1]),Math.max(b[2],c[0]),Math.max(b[3],c[1])];}));if(b[2]>b[0])return {o:[b[0],b[1]],s:[b[2]-b[0],b[3]-b[1]>1e-6?b[3]-b[1]:1],z};}
     if(S.size&&(!S.ax||S.axon===false))return {o:z,s:[S.size,S.size],z}; return {o:z,s:u,z,m:!F.vecs}; }
   function build(kind,S,o={}){ const h=helper(kind,S,o), F=KIND[kind](h,S)||{};
-    if(S.notes&&S.notes.length){const R=noteRef({...h,...F},S,kind);S.notes.forEach(q=>h.lab(q.id,{tex:textTex(q.s),note:1,dirs:['c'],at:[R.m?h.pt([q.x,q.y]):h.pt(F.vecs?[0,0,0]:[0,0],R.o[0]+q.x*R.s[0]-R.z[0],R.o[1]+q.y*R.s[1]-R.z[1])]}));} const z=p=>p.id==='grid'||p.back?0:p.area?1:2; h.P.forEach((p,i)=>p.z=z(p)*1e4+i); h.P.sort((a,b)=>a.z-b.z);
+    if(S.notes&&S.notes.length){const R=noteRef({...h,...F},S,kind);S.notes.forEach(q=>h.lab(q.id,{tex:textTex(q.s),note:1,dirs:['c'],at:[R.m?h.pt([q.x,q.y]):h.pt(F.vecs?[0,0,0]:[0,0],R.o[0]+q.x*R.s[0]-R.z[0],R.o[1]+q.y*R.s[1]-R.z[1])]}));} const z=p=>p.id==='grid'||p.back?0:p.area?1:2; h.P.forEach((p,i)=>p.z=((p.lay||0)*3+z(p))*1e5+i); h.P.sort((a,b)=>a.z-b.z);
     const u=F.unit; const big=h.P.some(p=>p.pts.some(q=>q.m.some(v=>Math.abs(v)>3000)))||u&&(Math.min(...u)<.02||Math.max(...u)>25);
     return {...h,...F,cmOnly:!!big&&!F.vecs}; }
 
@@ -241,8 +242,8 @@ const Fig = (() => {
     // 字落在斜線區裡：先在斜線上墊一塊白底，線和字再畫上去
     const HA=F.P.filter(p=>p.area&&p.s.f!=='l'&&p.s.f!=='s').map(p=>p.loops.map(l=>l.map(q=>cm(F,q))));
     const inA=(L,x,y)=>{let n=0;for(const l of L)for(let i=0,j=l.length-1;i<l.length;j=i++)if((l[i][1]>y)!==(l[j][1]>y)&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])n^=1;return n;};
-    F.pads=HA.length?F.L.filter(l=>{const R=rect(l,l.c0,.04);return HA.some(L=>[0,.25,.5,.75,1].some(u=>[0,.5,1].some(v=>inA(L,R[0]+(R[2]-R[0])*u,R[1]+(R[3]-R[1])*v))));}).map(l=>({l,r:rect(l,l.c0,.04)})):[];
-    F.tops=F.L.filter(l=>l.bg).map(l=>({l,r:rect(l,l.c0,.04)})); // 白底的文字：蓋在線上面
+    F.padLay=Math.max(0,...F.P.filter(p=>p.area&&p.s.f!=='l'&&p.s.f!=='s').map(p=>p.lay||0)); F.pads=HA.length?F.L.filter(l=>{const R=rect(l,l.c0,.04);return HA.some(L=>[0,.25,.5,.75,1].some(u=>[0,.5,1].some(v=>inA(L,R[0]+(R[2]-R[0])*u,R[1]+(R[3]-R[1])*v))));}).map(l=>({l,r:rect(l,l.c0,.04)})):[];
+    F.tops=F.L.filter(l=>l.bg||l.bd).map(l=>({l,r:rect(l,l.c0,l.bp??.04)})); // 有底色或外框的文字：蓋在同一層的線上面
     { let b=[1e9,1e9,-1e9,-1e9]; const inc=(x,y)=>{b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)];};
       F.P.forEach(p=>p.ghost||p.pts.forEach(q=>inc(...cm(F,q)))); F.L.forEach(l=>{const r=rect(l,l.c0);inc(r[0],r[1]);inc(r[2],r[3]);}); if(b[0]>b[2])b=[0,0,1,1]; F.tight=[b[0]-.25,b[1]-.25,b[2]+.25,b[3]+.25]; const T=F.tight,B=F.box; F.box=B?[Math.min(B[0],T[0]),Math.min(B[1],T[1]),Math.max(B[2],T[2]),Math.max(B[3],T[3])]:T; }
     return F;
@@ -253,6 +254,8 @@ const Fig = (() => {
   function hatch(F,p){ const q=p.pts.map(v=>cm(F,v)),X=q.map(v=>v[0]),Y=q.map(v=>v[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),w=x1-x0,r=[];
     const up=()=>({x0,x1,y0:0,y1:w,k0:Math.floor((y0-w)/HD),k1:Math.ceil(y1/HD)}), dn=()=>({x0,x1,y0:0,y1:-w,k0:Math.floor(y0/HD),k1:Math.ceil((y1+w)/HD)});
     if(p.s.f==='h'||p.s.f==='x')r.push(up()); if(p.s.f==='g'||p.s.f==='x')r.push(dn()); return r; }
+  // 文字後面的底色和外框：bg 是 true（白）或顏色，bd 是外框的顏色
+  const topC=(l,bw)=>({f:l.bg?(l.bg===true?'#ffffff':bw&&l.bg!=='#ffffff'?'#dbdbdb':hex(l.bg)):null,d:l.bd?(l.bd===true?'k':l.bd):null});
   /* ---------- 輸出 TikZ ---------- */
   function tikz(F,S,bw) {
     const n=v=>{const s=(Math.round(v*1000)/1000).toString();return s==='-0'?'0':s;}, solid=!!F.vecs, sg=v=>String(+v.toPrecision(6));
@@ -266,8 +269,8 @@ const Fig = (() => {
     o.push('\\begin{tikzpicture}['+opt.join(', ')+']');
     if(solid)for(const k of F.used)o.push('  \\coordinate ('+k+') at ('+F.names[k].map(n).join(',')+');');
     const done=new Set(); let padded=!(F.pads||[]).length;
-    const wh=({l})=>{const x=l.w/2+.04,y=l.ht/2+.04,q=(a,b)=>co({...l.at0,ox:l.at0.ox+l.off[0]+a,oy:l.at0.oy+l.off[1]+b});o.push('  \\fill[white] '+[q(-x,-y),q(x,-y),q(x,y),q(-x,y)].join(' -- ')+' -- cycle;');}, pads=()=>{padded=true;F.pads.forEach(wh);};
-    F.P.forEach(p=>{ if(!padded&&!p.area&&!p.light&&!p.back)pads(); if(p.ghost)return;
+    const wh=({l,r})=>{const x=(r[2]-r[0])/2,y=(r[3]-r[1])/2,q=(a,b)=>co({...l.at0,ox:l.at0.ox+l.off[0]+a,oy:l.at0.oy+l.off[1]+b});const B=[q(-x,-y),q(x,-y),q(x,y),q(-x,y)].join(' -- ')+' -- cycle;',g=topC(l,bw); if(g.f)o.push('  \\fill['+(g.f==='#ffffff'?'white':cset(bw?'black!14':texCol(g.f)))+'] '+B); if(g.d)o.push('  \\draw['+(col(g.d)==='black'?'':cset(col(g.d))+', ')+'thin] '+B);}, pads=()=>{padded=true;F.pads.forEach(({l,r})=>wh({l:{...l,bg:true,bd:null},r}));}, T=(F.tops||[]).slice(), tops=k=>{for(let i=0;i<T.length;i++)if((T[i].l.lay||0)<k)wh(T.splice(i--,1)[0]);};
+    F.P.forEach(p=>{ tops(p.lay||0); if(!padded&&!p.area&&!p.light&&!p.back&&(p.lay||0)>=F.padLay)pads(); if(p.ghost)return;
       if(p.area){ const thin=l=>{const k=l.length>40?Math.max(1,Math.floor(l.length/120)):1;return l.filter((q,i)=>i%k===0||i===l.length-1);};
         const path=p.loops.map(l=>thin(l).map(co).join(' -- ')+' -- cycle').join(' '), c=p.s.c, eo=p.loops.length>1;
         const lightC=bw?'black!14':COL[c]?(c==='k'?'black!14':(c==='y'?'black!50!white!22':COL[c][2]+'!22')):texCol(mix(c,'#ffffff',.78));
@@ -286,7 +289,7 @@ const Fig = (() => {
       else if(p.pts.length>30){const k=Math.max(1,Math.floor(p.pts.length/150));o.push('  \\draw['+sty(p)+'] plot coordinates {'+p.pts.filter((q,i)=>i%k===0||i===p.pts.length-1).map(co).join(' ')+'};');}
       else o.push('  \\draw['+sty(p)+'] '+p.pts.map(co).join(' -- ')+(p.closed?' -- cycle':'')+';');
     });
-    (F.tops||[]).forEach(wh);
+    tops(1e9);
     const nd=(l,at,t)=>{const off=l.off, m={...l.at0,ox:l.at0.ox+(l.num==='y'?off[0]+l.w/2:off[0]),oy:l.at0.oy+off[1]};const c=col(l.c); const a=[];if(l.num==='y')a.push('anchor=east');if(c!=='black')a.push('text='+c);
       return '\\node'+(a.length?'['+a.join(', ')+']':'')+' at '+(at?at(m):co(m))+' {$'+(t||l.tex)+'$};';};
     if(!F.cmOnly)for(const k of ['x','y']){ const by={}; F.L.filter(l=>l.num===k&&!l.pinned&&!l.moved).forEach(l=>{const key=n(l.off[1]);(by[key]=by[key]||[]).push(l);});
@@ -295,6 +298,6 @@ const Fig = (() => {
     F.L.filter(l=>!l.num||F.cmOnly||l.pinned||l.moved).forEach(l=>o.push('  '+nd(l)));
     o.push('\\end{tikzpicture}'); return o.join('\n');
   }
-  return {KIND,at2,ev,isC,is,N,pgf,hasFracPow,resetPeak:()=>{peak=0;},peak:()=>peak,frac,niceTex,rule,POS,mult,hatch,HD,texCol,at:ev,hex,mix,parse,value,simp,tex,plain,nice,textTex,SYM,noteRef,build,layout,tikz,cm,COL,WD,DS,TIP,tipSize,PT};
+  return {KIND,topC,okCol,at2,ev,isC,is,N,pgf,hasFracPow,resetPeak:()=>{peak=0;},peak:()=>peak,frac,niceTex,rule,POS,mult,hatch,HD,texCol,at:ev,hex,mix,parse,value,simp,tex,plain,nice,textTex,SYM,noteRef,build,layout,tikz,cm,COL,WD,DS,TIP,tipSize,PT};
 })();
 if(typeof module!=='undefined'){module.exports=Fig;globalThis.Fig=Fig;}

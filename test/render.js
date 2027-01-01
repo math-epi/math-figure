@@ -31,8 +31,10 @@ let uid=0;
 function paint(F,v){ const {s,X,Y,css,line=1,mark=line,bg='#fff',alpha,each}=v, PX=Fig.PT*s, pre=v.pre||'cp', cut=bg==='none'; let o='', holes='', rings='', nm=0, padded=false;
   // 挖空：把前面畫好的蓋上遮罩，圖卡的底色就透得出來
   const flush=()=>{ if(holes){const [x,y,w,h]=v.rect,id=pre+'m'+nm++,a=`x="${x}" y="${y}" width="${w}" height="${h}"`;o=`<mask id="${id}" maskUnits="userSpaceOnUse" ${a}><rect ${a} fill="#fff"/>${holes}</mask><g mask="url(#${id})">${o}</g>`;holes='';} o+=rings;rings=''; };
-  const pads=(L=F.pads)=>{padded=true;(L||[]).forEach(({r})=>{const q=`<rect x="${X(r[0])}" y="${Y(r[3])}" width="${(r[2]-r[0])*s}" height="${(r[3]-r[1])*s}" fill="${cut?'#000':bg}"/>`;if(cut)holes+=q;else o+=q;});if(cut)flush();};
-  F.P.forEach((p,pi)=>{ if(!padded&&!p.area&&!p.light&&!p.back)pads(); const c=css(p.s.c,p.light), lw=Fig.WD[p.s.w][1]*PX*line;
+  const box=(r,a)=>`<rect x="${X(r[0])}" y="${Y(r[3])}" width="${(r[2]-r[0])*s}" height="${(r[3]-r[1])*s}" ${a}/>`;
+  const pads=()=>{padded=true;(F.pads||[]).forEach(({r})=>{const q=box(r,`fill="${cut?'#000':bg}"`);if(cut)holes+=q;else o+=q;});if(cut)flush();};
+  const T=(F.tops||[]).slice(), tops=k=>{for(let i=0;i<T.length;i++){if((T[i].l.lay||0)>=k)continue;const {l,r}=T.splice(i--,1)[0],g=Fig.topC(l,v.bw);if(g.f==='#ffffff'){if(cut){holes+=box(r,'fill="#000"');flush();}else o+=box(r,`fill="${bg}"`);}else if(g.f)o+=box(r,`fill="${g.f}"`);if(g.d)o+=box(r,`fill="none" stroke="${css(g.d)}" stroke-width="${.4*PX*line}"`);}};
+  F.P.forEach((p,pi)=>{ if(T.length&&p.lay){if(rings)flush();tops(p.lay);} if(!padded&&!p.area&&!p.light&&!p.back&&(p.lay||0)>=(F.padLay||0))pads(); const c=css(p.s.c,p.light), lw=Fig.WD[p.s.w][1]*PX*line;
     if(p.ghost){each&&each(p);return;}
     if(!(p.dot&&p.open)&&rings)flush();
     if(p.area){ const d=p.loops.map(l=>'M'+l.map(m=>{const q=Fig.cm(F,m);return X(q[0])+' '+Y(q[1]);}).join('L')+'Z').join('');
@@ -54,7 +56,7 @@ function paint(F,v){ const {s,X,Y,css,line=1,mark=line,bg='#fff',alpha,each}=v, 
     const tag=p.closed||p.ell&&p.ell.full?'polygon':'polyline', pts=pp.map(w=>X(w[0])+','+Y(w[1])).join(' '), da=Fig.DS[p.s.d][1];
     o+=`<${tag} points="${pts}" fill="none" stroke="${c}" stroke-width="${lw}" ${da?`stroke-dasharray="${da.map(w=>w*PX*line)}"`:''} ${p.round?'stroke-linecap="round" stroke-linejoin="round"':''}/>`;
     each&&each(p,{tag,pts,lw}); });
-  flush(); if((F.tops||[]).length)pads(F.tops); return o; }
+  flush(); tops(1e9); return o; }
 
 /* ---------- 給別的網頁用 ---------- */
 const cache=new Map(); let box=null;

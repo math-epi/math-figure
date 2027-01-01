@@ -79,6 +79,7 @@ select.f{width:auto;flex:1}
 .seg button{flex:1;border:0;background:var(--field);min-height:42px;padding:0 6px;font-size:15px;border-left:1px solid var(--line)}
 .seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--main);color:var(--onmain)}
 .seg.rel{display:grid;grid-template-columns:1fr 1fr;flex:none}.seg.rel button{padding:7px 6px;font-size:13.5px;line-height:1.35;border-left:0;border-top:1px solid var(--line)}.seg.rel button:nth-child(-n+2){border-top:0}.seg.rel button:nth-child(even){border-left:1px solid var(--line)}
+.seg .bgc{display:inline-block;width:20px;height:20px;border-radius:4px;border:1px solid #8a90a8;vertical-align:middle}.seg button[aria-pressed=true] .bgc{box-shadow:0 0 0 2px #fff}
 .seg svg{width:44px;height:14px;display:inline-block;vertical-align:middle;overflow:visible}
 .c{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-right:14px;font-size:15px;cursor:pointer}
 .c input{width:20px;height:20px;accent-color:var(--main);margin:0}
@@ -125,7 +126,7 @@ body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}na
 .tkf{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 12px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px}.tkv{background:#fff;color:#000;border-radius:6px;min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line)}.tkf h3{margin:0 0 6px;font-size:16px}.tkf p{margin:0 0 4px}.tkf ul{margin:0 0 10px;padding-left:20px;font-size:15px}.tkf li{overflow-wrap:anywhere;margin:2px 0}.tkf .no{color:var(--hot);font-weight:700}.tkf .go{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--main);color:var(--onmain);font-weight:700}
 #tka{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}#tka summary{cursor:pointer;min-height:32px;color:var(--main)}#tkp{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.6;max-height:220px;overflow:auto}.tkb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}@media(max-width:640px){#tk{padding:14px}.tkf{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.9.0</span></p>
+<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.9.1</span></p>
 <div class="b"><a id="guide" target="_blank" rel="noopener" hidden>使用教學</a><button id="undo">上一步</button><button id="redo">下一步</button><button id="stu" aria-pressed="false">看學生版</button><button id="bw" aria-pressed="false">看黑白印刷</button><button id="reset">回到範例</button><button id="cancel" hidden>取消</button><button id="done" class="go" hidden>放進去</button></div></header>
 <div id="by">mathedu.tw @math.epi 提供</div>
 <div id="old" role="alert" hidden><b>這張圖要用比較新的版本才打得開</b><p>它是用新版的數學圖形工具畫的，這一版還不認得，所以沒有顯示出來。原來的圖沒有改變。</p><p>請按右上角的「取消」回去；重新整理網頁後再開一次，如果還是打不開，先不要改這張圖。</p></div>
@@ -145,13 +146,13 @@ body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}na
 <div id="fxtip" aria-hidden="true" hidden></div>
 <div id="ms" aria-hidden="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script src="figure.js?v=1.9.0"></script>
-<script src="kinds.js?v=1.9.0"></script>
-<script src="panels.js?v=1.9.0"></script>
-<script src="more.js?v=1.9.0"></script>
-<script src="free.js?v=1.9.0"></script>
-<script src="tikz.js?v=1.9.0"></script>
-<script src="editor.js?v=1.9.0"></script>
-<script src="render.js?v=1.9.0"></script>
-<script src="app.js?v=1.9.0"></script>
+<script src="figure.js?v=1.9.1"></script>
+<script src="kinds.js?v=1.9.1"></script>
+<script src="panels.js?v=1.9.1"></script>
+<script src="more.js?v=1.9.1"></script>
+<script src="free.js?v=1.9.1"></script>
+<script src="tikz.js?v=1.9.1"></script>
+<script src="editor.js?v=1.9.1"></script>
+<script src="render.js?v=1.9.1"></script>
+<script src="app.js?v=1.9.1"></script>
 </body></html>
