@@ -121,28 +121,37 @@ body{height:100vh;display:flex;flex-direction:column}#app{flex:1;min-height:0}na
 @media(max-width:760px){#tools{padding:4px}.tg,.tg>span,#tools button{flex:none}.tr,.tg{flex-wrap:nowrap}.tr{overflow-x:auto;scrollbar-width:none}.tg>span{white-space:nowrap}#tools button{min-width:48px}}
 #by{padding:3px 20px 0;font-size:12px;line-height:17px;text-align:right;white-space:nowrap;color:light-dark(#50647f,#a9bad1)}@media(max-width:760px){#by{padding-inline:14px}}
 .stuck #app,.stuck header .b>:not(#cancel){display:none}#old{max-width:560px;margin:60px auto;padding:24px 28px;background:var(--field);border-radius:12px;font-size:17px;line-height:1.7}#old b{font-size:20px}#old p{margin:12px 0 0}
+#tk{width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border:0;border-radius:14px;padding:18px 22px 20px;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0f173066;overflow:auto}#tk::backdrop{background:#0f173080}.tkh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.tkh h2{margin:0;font-size:20px}#tkt{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;margin-top:6px}
+.tkf{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 12px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px}.tkv{background:#fff;color:#000;border-radius:6px;min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line)}.tkf h3{margin:0 0 6px;font-size:16px}.tkf p{margin:0 0 4px}.tkf ul{margin:0 0 10px;padding-left:20px;font-size:15px}.tkf li{overflow-wrap:anywhere;margin:2px 0}.tkf .no{color:var(--hot);font-weight:700}.tkf .go{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--main);color:var(--onmain);font-weight:700}
+#tka{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}#tka summary{cursor:pointer;min-height:32px;color:var(--main)}#tkp{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.6;max-height:220px;overflow:auto}.tkb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}@media(max-width:640px){#tk{padding:14px}.tkf{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.8.7</span></p>
+<header><h1>數學圖形工具</h1><p>選圖形、填條件，點圖上的東西改樣式。<span id="ver">1.9.0</span></p>
 <div class="b"><a id="guide" target="_blank" rel="noopener" hidden>使用教學</a><button id="undo">上一步</button><button id="redo">下一步</button><button id="stu" aria-pressed="false">看學生版</button><button id="bw" aria-pressed="false">看黑白印刷</button><button id="reset">回到範例</button><button id="cancel" hidden>取消</button><button id="done" class="go" hidden>放進去</button></div></header>
 <div id="by">mathedu.tw @math.epi 提供</div>
 <div id="old" role="alert" hidden><b>這張圖要用比較新的版本才打得開</b><p>它是用新版的數學圖形工具畫的，這一版還不認得，所以沒有顯示出來。原來的圖沒有改變。</p><p>請按右上角的「取消」回去；重新整理網頁後再開一次，如果還是打不開，先不要改這張圖。</p></div>
 <div id="app">
 <nav aria-label="選圖形"><details id="cat" open><summary>選圖形</summary><div class="cats" id="cats"></div></details></nav>
-<main><div id="tools" role="toolbar" aria-label="畫圖工具" hidden></div><div id="sel" aria-live="polite"></div><div id="stage"><svg id="svg" role="img" aria-label="圖形"></svg><div id="lbs"></div></div><div id="info"></div><section id="tex"><label class="c"><input type="checkbox" id="texon">顯示這張圖的 TikZ，可複製貼進圖庫</label>
+<main><div id="tools" role="toolbar" aria-label="畫圖工具" hidden></div><div id="sel" aria-live="polite"></div><div id="stage"><svg id="svg" role="img" aria-label="圖形"></svg><div id="lbs"></div></div><div id="info"></div><section id="tex"><div class="tkb"><label class="c"><input type="checkbox" id="texon">顯示這張圖的 TikZ，可複製貼進圖庫</label><button class="p" data-tk>讀進 TikZ 程式碼</button></div>
 <div id="code" hidden><button class="p" id="copy">複製</button> <span id="copied" class="note"></span><p class="note" style="margin:8px 0 0">放進自己的 LaTeX 檔時，需要 tikz 套件和 arrows.meta 函式庫；標籤有中文時要用 xeCJK，分段函數要 amsmath，向量用 \vv。</p><pre id="pre"></pre></div></section></main>
 <aside id="panel" aria-label="條件"></aside>
 </div>
 
 <div id="pop" role="dialog" aria-label="這個東西的選項" hidden></div>
+<dialog id="tk" aria-labelledby="tkh"><div class="tkh"><h2 id="tkh">讀進 TikZ 程式碼</h2><button class="p" id="tkx">關閉</button></div>
+<label for="tkt">把 TikZ 程式碼貼在下面，會變成可以修改的圖。整份檔案也可以直接貼。</label>
+<textarea id="tkt" class="f ta" rows="7" spellcheck="false" autocomplete="off" placeholder="\begin{tikzpicture} … \end{tikzpicture}"></textarea>
+<div id="tkr" aria-live="polite"></div>
+<details id="tka"><summary>想請 AI 寫程式碼？這段說明可以複製給它</summary><p class="note">照這個寫法，工具比較讀得懂。貼給 AI 之後，在最後面寫上你要畫的圖。</p><pre id="tkp"></pre><button class="p" id="tkc">複製說明</button> <span id="tkd" class="note" role="status"></span></details></dialog>
 <div id="fxtip" aria-hidden="true" hidden></div>
 <div id="ms" aria-hidden="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script src="figure.js?v=1.8.7"></script>
-<script src="kinds.js?v=1.8.7"></script>
-<script src="panels.js?v=1.8.7"></script>
-<script src="more.js?v=1.8.7"></script>
-<script src="free.js?v=1.8.7"></script>
-<script src="editor.js?v=1.8.7"></script>
-<script src="render.js?v=1.8.7"></script>
-<script src="app.js?v=1.8.7"></script>
+<script src="figure.js?v=1.9.0"></script>
+<script src="kinds.js?v=1.9.0"></script>
+<script src="panels.js?v=1.9.0"></script>
+<script src="more.js?v=1.9.0"></script>
+<script src="free.js?v=1.9.0"></script>
+<script src="tikz.js?v=1.9.0"></script>
+<script src="editor.js?v=1.9.0"></script>
+<script src="render.js?v=1.9.0"></script>
+<script src="app.js?v=1.9.0"></script>
 </body></html>

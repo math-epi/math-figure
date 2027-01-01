@@ -54,7 +54,7 @@ const HUE=[['紅','#cc0000'],['橘','#e67300'],['黃','#d9a300'],['綠','#008000
 const PAL=[['黑','#000000'],['深灰','#404040'],['中灰','#606060'],['灰','#808080'],['淺灰','#a6a6a6'],['淡灰','#c8c8c8'],['咖啡','#996633'],['深咖啡','#5c3a1e'],
  ...HUE,...[['深','#000000',.4],['亮','#ffffff',.35],['淡','#ffffff',.62]].flatMap(t=>HUE.map(h=>[t[0]+h[0],Fig.mix(h[1],t[1],t[2])]))];
 const dashI=d=>`<svg viewBox="0 0 44 14"><path d="M0 7H44" stroke="currentColor" stroke-width="2.4" stroke-dasharray="${{s:'',d:'7 5',t:'2 4'}[d]}"/></svg>`, wI=w=>`<svg viewBox="0 0 44 14"><path d="M0 7H44" stroke="currentColor" stroke-width="${w*1.6}"/></svg>`;
-const fI=f=>`<svg viewBox="0 0 32 20">${f==='l'?'<path d="M1 1H31V19H1z" fill="currentColor" opacity=".25"/>':`<path d="${f!=='g'?'M1 12 12 1M1 19 19 1M9 19 27 1M18 19 31 6M26 19 31 14':''}${f!=='h'?'M31 12 20 1M31 19 13 1M23 19 5 1M14 19 1 6M6 19 1 14':''}" stroke="currentColor" fill="none"/>`}<path d="M1 1H31V19H1z" stroke="currentColor" fill="none"/></svg>`;
+const fI=f=>`<svg viewBox="0 0 32 20">${f==='l'||f==='s'?'<path d="M1 1H31V19H1z" fill="currentColor" opacity="'+(f==='s'?1:.25)+'"/>':`<path d="${f!=='g'?'M1 12 12 1M1 19 19 1M9 19 27 1M18 19 31 6M26 19 31 14':''}${f!=='h'?'M31 12 20 1M31 19 13 1M23 19 5 1M14 19 1 6M6 19 1 14':''}" stroke="currentColor" fill="none"/>`}<path d="M1 1H31V19H1z" stroke="currentColor" fill="none"/></svg>`;
 const isNum=id=>/^t[xy]-?\d/.test(id), stId=id=>isNum(id)?'nums':id;
 // 一條線帶著的標籤、記號，隱藏或只印在教師版時一起動
 const LINK={meet:['msh','meetl'],tangent:['tl'],curve:['cl'],P:['Pl'],VO:['h','ra'],hgt:['hgl','hgr','hgx'],rad:['radl'],reg:['regl'],mean:['meanl'],dir:['dirl'],sh:['shv'],bars:['barl'],sec:['sece','sech','sd','sdl','sc','sr','srl','sR'],dih:['diha','dihl'],cc:['ccO','ccOl','ccr','ccrl'],ic:['icI','icIl','icr','icrl'],diag:['diO','dir'],axs:['axl','ra']};
@@ -77,7 +77,7 @@ function selbar(force){
     box.innerHTML=`<div class="ph"><b>${esc(FigUI.name(sel,k0,!!l))}</b><button class="x" data-a="close" aria-label="關閉">✕</button></div>`
      +(l&&!num?FigUI.mx('ltxt',`<input class="f w tx" id="ltxt" aria-label="標籤文字" autocomplete="off" value="${esc(nt?nt.s:S.txt[sel]!==undefined?S.txt[sel]:friendly(l.tex))}">`,'w'):'')
      +(doc.bw?'<p class="note">正在看黑白印刷，先不能選顏色。</p>':`<div class="pal" role="group" aria-label="顏色">${PAL.map(q=>`<button data-c="${q[1]}" style="background:${q[1]}" title="${q[0]}" aria-label="${q[0]}"></button>`).join('')}</div><label class="oc"><input type="color" id="oc">其他顏色</label>`)
-     +(p&&p.area?row('塗法',stg('f',[['l',fI('l'),'淡色'],['h',fI('h'),'斜線'],['g',fI('g'),'反方向斜線'],['x',fI('x'),'交叉線']],'塗法')):'')
+     +(p&&p.area?row('塗法',stg('f',[['l',fI('l'),'淡色'],['s',fI('s'),'實色'],['h',fI('h'),'斜線'],['g',fI('g'),'反方向斜線'],['x',fI('x'),'交叉線']],'塗法')):'')
      +(line&&!ax&&sel!=='grid'?row('粗細',stg('w',W,'粗細'))+row('線型',stg('d',[['s',dashI('s'),'實線'],['d',dashI('d'),'虛線'],['t',dashI('t'),'點線']],'線型')):'')
      +FigUI.extra(sel,k0,S)+(FigUI.group(sel,fig,!!l,k0).length?'<button class="p" data-a="all">同類的都用這個樣式</button>':'')
      +(ax||num||sel==='grid'?'':'<label class="c"><input type="checkbox" id="tea">只印在教師版</label>')
@@ -122,7 +122,7 @@ $('pop').addEventListener('input',e=>{ if(e.target.id==='oc')setSt('c',e.target.
   $('pop').addEventListener('pointermove',e=>{if(m){$('pop').style.left=e.clientX-m[0]+'px';$('pop').style.top=e.clientY-m[1]+'px';}});
   for(const t of ['pointerup','pointercancel'])$('pop').addEventListener(t,()=>{m=null;}); }
 /* ---------- 選單與常用圖 ---------- */
-$('cats').innerHTML='<div id="fav"></div>'+CAT.map(c=>`<div class="cg"><h2>${c[0]}</h2>${c[1][0][1].startsWith('func:')?FGROUP.map(g=>`<div class="fg" role="group" aria-label="${g[0]}"><span>${g[0]}</span>${g[1].map(q=>`<button data-go="func:${q[0]}" title="${TITLE['func:'+q[0]]}" aria-label="${TITLE['func:'+q[0]]}">${q[1]}</button>`).join('')}</div>`).join(''):`<div class="g">${c[1].map(i=>`<button data-go="${i[1]}">${i[0]}</button>`).join('')}</div>`}</div>`).join('');
+$('cats').innerHTML='<div id="fav"></div>'+CAT.map(c=>`<div class="cg"><h2>${c[0]}</h2>${c[1][0][1].startsWith('func:')?FGROUP.map(g=>`<div class="fg" role="group" aria-label="${g[0]}"><span>${g[0]}</span>${g[1].map(q=>`<button data-go="func:${q[0]}" title="${TITLE['func:'+q[0]]}" aria-label="${TITLE['func:'+q[0]]}">${q[1]}</button>`).join('')}</div>`).join(''):`<div class="g">${c[1].map(i=>`<button data-go="${i[1]}">${i[0]}</button>`).join('')}${c[1][0][1]==='free'?'<button data-tk>讀進 TikZ</button>':''}</div>`}</div>`).join('');
 const favs=()=>{try{return JSON.parse(localStorage.getItem(FAV))||[];}catch(e){return [];}};
 const saveFav=L=>{try{localStorage.setItem(FAV,JSON.stringify(L));return true;}catch(e){return false;}};
 const canSave=(()=>{try{localStorage.setItem(FAV+'-t','1');localStorage.removeItem(FAV+'-t');return true;}catch(e){return false;}})();
@@ -262,7 +262,7 @@ const known=q=>{ try{ const k=q.kind; if(!PANEL[k]||!DEFS()[k])return false; if(
   for(const g of t.content.querySelectorAll('[data-s]'))if(no(g.dataset.s,[...g.querySelectorAll('[data-v]')].map(b=>b.dataset.v)))return false;
   for(const g of t.content.querySelectorAll('select[data-p]'))if(no(g.dataset.p,[...g.options].map(b=>b.value)))return false;
   if(k==='free'&&!Free.known(S))return false;
-  for(const i in S.st){const z=S.st[i];if(z.d&&!Fig.DS[z.d]||z.w!==undefined&&!Fig.WD[z.w]||z.f&&!'lhgx'.includes(z.f)||z.c&&!Fig.COL[z.c]&&!/^#[0-9a-f]{6}$/i.test(z.c))return false;}
+  for(const i in S.st){const z=S.st[i];if(z.d&&!Fig.DS[z.d]||z.w!==undefined&&!Fig.WD[z.w]||z.f&&!'lhgxs'.includes(z.f)||z.c&&!Fig.COL[z.c]&&!/^#[0-9a-f]{6}$/i.test(z.c))return false;}
   Fig.build(k,S); return true; }catch(e){return false;} };
 const load=s=>{const d=DEF();for(const k in d)if(s[k]!==undefined)d[k]=typeof d[k]==='object'?fill(k,s[k]):s[k];if(!PANEL[d.kind])d.kind='func';return d;};
 /* ---------- 給考卷、講義工作台用：放在 iframe 裡，用訊息傳條件（說明見 介面說明.md） ---------- */
@@ -285,5 +285,16 @@ const hot=window.claude&&window.claude.hot; if(hot&&hot.snapshot)hot.snapshot(()
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
 ro.observe(st);
 if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{cache.clear();if(!drag)draw();});
+/* ---------- 讀進 TikZ：貼上 → 先看預覽和沒讀到的地方 → 放進自由畫圖 ---------- */
+{ const dlg=$('tk'),T0=$('tkt'),W=()=>Math.max(200,Math.min(338,$('tkr').clientWidth-28)); let R=[],tm=0;
+  const li=(L,c)=>L.length?'<ul>'+L.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'';
+  const show=()=>{ const s=T0.value; if(!s.trim()){R=[];$('tkr').innerHTML='';return;} try{R=TikzIn.read(s);}catch(e){R=[];$('tkr').innerHTML='<p class="tkf no" style="display:block">程式碼的括號沒有成對，可能沒有貼完整。請從 \\begin{tikzpicture} 貼到 \\end{tikzpicture}。</p>';return;}
+    if(!R.length){$('tkr').innerHTML='<p class="tkf no" style="display:block">這裡面找不到 TikZ 的圖。程式碼裡要有 \\begin{tikzpicture}。</p>';return;}
+    $('tkr').innerHTML=R.map((r,i)=>{ let v='',ok=r.n>0; if(ok)try{v=MathFigure.render({kind:'free',S:r.S},{width:W(),height:250}).html;if(!known({kind:'free',S:r.S}))throw 0;}catch(e){ok=false;v='';} r.ok=ok; const t=R.length>1?'第 '+(i+1)+' 張圖':'讀到的圖';
+      return `<div class="tkf"><div class="tkv">${v||'<span class="note">沒有畫出東西</span>'}</div><div><h3>${t}</h3>${r.miss.length?`<p class="no">有 ${r.miss.length} 個地方讀不懂，${ok?'圖上沒有畫出來：':'所以畫不出來：'}</p>${li(r.miss)}`:ok?'<p>程式碼都讀到了。</p>':''}${ok&&r.soft.length?'<p>會跟原本有點不同：</p>'+li(r.soft):''}${ok?`<button class="go" data-tku="${i}">${r.miss.length?'先用這張，缺的自己補畫':'用這張圖'}</button>`:''}</div></div>`; }).join(''); };
+  const open=()=>{closePop();if(doc.kind==='free')Free.stop();$('tkp').textContent=TikzIn.ASK;$('tkd').textContent='';dlg.showModal();show();T0.focus();};
+  document.addEventListener('click',e=>{ if(e.target.closest('[data-tk]')){open();return;} const u=e.target.closest('[data-tku]'); if(!u)return; const r=R[+u.dataset.tku]; if(!r||!r.ok)return; push(); doc.kind='free'; doc.free=fill('free',clone(r.S)); sel=null; tab='cond'; Free.reset(); dlg.close(); render(true); hint('圖放進來了。點線條、點或文字就能改，拖點可以移動。按「上一步」會回到原來的圖。'); });
+  T0.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(show,250);}); $('tkx').onclick=()=>dlg.close(); dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
+  $('tkc').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(TikzIn.ASK);}catch(x){ok=false;const r=document.createRange();r.selectNodeContents($('tkp'));getSelection().removeAllRanges();getSelection().addRange(r);try{ok=document.execCommand('copy');}catch(y){}}$('tkd').textContent=ok?'已複製':'請按 Ctrl+C（Mac 是 ⌘C）複製';}; }
 window._t={known,get doc(){return doc;},set doc(v){doc=v;render(true);},get fig(){return fig;},get view(){return view;},Fig,DEF,DEFS,setExpr,pick:FigUI.pick,render,output,load};
 }

@@ -169,7 +169,7 @@ const Fig = (() => {
     if(['bar','hist','norm','scat','box'].includes(kind)){let b=[1e9,1e9,-1e9,-1e9];F.P.filter(p=>p.id==='axis'&&!p.tick).forEach(p=>p.pts.forEach(q=>{const c=cm(F,q);b=[Math.min(b[0],c[0]),Math.min(b[1],c[1]),Math.max(b[2],c[0]),Math.max(b[3],c[1])];}));if(b[2]>b[0])return {o:[b[0],b[1]],s:[b[2]-b[0],b[3]-b[1]>1e-6?b[3]-b[1]:1],z};}
     if(S.size&&(!S.ax||S.axon===false))return {o:z,s:[S.size,S.size],z}; return {o:z,s:u,z,m:!F.vecs}; }
   function build(kind,S,o={}){ const h=helper(kind,S,o), F=KIND[kind](h,S)||{};
-    if(S.notes&&S.notes.length){const R=noteRef({...h,...F},S,kind);S.notes.forEach(q=>h.lab(q.id,{tex:textTex(q.s),note:1,dirs:['c'],at:[R.m?h.pt([q.x,q.y]):h.pt(F.vecs?[0,0,0]:[0,0],R.o[0]+q.x*R.s[0]-R.z[0],R.o[1]+q.y*R.s[1]-R.z[1])]}));} const z=p=>p.id==='grid'?0:p.area?1:2; h.P.forEach((p,i)=>p.z=z(p)*1e4+i); h.P.sort((a,b)=>a.z-b.z);
+    if(S.notes&&S.notes.length){const R=noteRef({...h,...F},S,kind);S.notes.forEach(q=>h.lab(q.id,{tex:textTex(q.s),note:1,dirs:['c'],at:[R.m?h.pt([q.x,q.y]):h.pt(F.vecs?[0,0,0]:[0,0],R.o[0]+q.x*R.s[0]-R.z[0],R.o[1]+q.y*R.s[1]-R.z[1])]}));} const z=p=>p.id==='grid'||p.back?0:p.area?1:2; h.P.forEach((p,i)=>p.z=z(p)*1e4+i); h.P.sort((a,b)=>a.z-b.z);
     const u=F.unit; const big=h.P.some(p=>p.pts.some(q=>q.m.some(v=>Math.abs(v)>3000)))||u&&(Math.min(...u)<.02||Math.max(...u)>25);
     return {...h,...F,cmOnly:!!big&&!F.vecs}; }
 
@@ -179,7 +179,7 @@ const Fig = (() => {
   function hits(r,a,b){ let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1]; for(const [p,q] of [[-dx,a[0]-r[0]],[dx,r[2]-a[0]],[-dy,a[1]-r[1]],[dy,r[3]-a[1]]]){ if(p===0){if(q<0)return 0;}else{const u=q/p;if(p<0){if(u>t1)return 0;if(u>t0)t0=u;}else{if(u<t0)return 0;if(u<t1)t1=u;}} } return Math.hypot(dx,dy)*(t1-t0); }
   function layout(F,S,measure,K={}) { // K：線條、箭頭放大的倍率，標籤要跟著離遠一點
     const ln=K.line||1, mk=K.mark||1, dr=.03+.07*mk, far=(ln-1)*.4*PT;
-    const fs=S.fs*PT; const rects=[]; const segs=F.P.filter(p=>!p.light&&!p.dot&&!p.area&&!p.ghost).map(p=>({w:p.id==='axis'?(p.tick?1:2):p.id==='drop'||p.id==='proj'?1.5:4,p:(p.closed&&F.L.some(l=>l.own)?[...p.pts,p.pts[0]]:p.pts).map(q=>cm(F,q))}));
+    const fs=S.fs*PT; const rects=[]; const segs=F.P.filter(p=>!p.light&&!p.back&&!p.dot&&!p.area&&!p.ghost).map(p=>({w:p.id==='axis'?(p.tick?1:2):p.id==='drop'||p.id==='proj'?1.5:4,p:(p.closed&&F.L.some(l=>l.own)?[...p.pts,p.pts[0]]:p.pts).map(q=>cm(F,q))}));
     const dots=F.P.filter(p=>p.dot&&!p.ghost).map(p=>{const c=cm(F,p.pts[0]);return [c[0]-dr,c[1]-dr,c[0]+dr,c[1]+dr];});
     if(mk>1)F.P.forEach(p=>{if(!p.tip||p.tip==='none')return;const q=p.pts.map(m=>cm(F,m)),n=q.length-1,z=tipSize(p.s.w),t=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,k=z.L*PT*mk/2,c=[b[0]-(b[0]-a[0])/L*k,b[1]-(b[1]-a[1])/L*k],g=z.W*PT*mk/2;dots.push([c[0]-g,c[1]-g,c[0]+g,c[1]+g]);};if(p.tipE===undefined||p.tipE)t(q[n-1],q[n]);if(p.tipS===undefined?p.both:p.tipS)t(q[1],q[0]);});
     const rect=(l,c,g=0)=>[c[0]-l.w/2-g,c[1]-l.ht/2-g,c[0]+l.w/2+g,c[1]+l.ht/2+g];
@@ -215,7 +215,7 @@ const Fig = (() => {
     const mine=F.L.filter(l=>l.own).map(l=>[l,cm(F,l.at[0])]), dR=(R,a)=>Math.hypot(Math.max(R[0]-a[0],0,a[0]-R[2]),Math.max(R[1]-a[1],0,a[1]-R[3]));
     const seat=l=>{ let best=null,bc=1e9; const own=l.dirs?l.dirs.length:99, all=!l.dirs||l.stay||l.dirs[0]==='c'?l.dirs:[...l.dirs,...['ne','nw','se','sw','n','s','e','w'].filter(d=>!l.dirs.includes(d))]; // 後面補的方向只在原本的都會壓到線時才用
       const dl=l.dirs?all.map(d=>DIR[d]):(l.inside?[0,.3,-.3]:[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]).map(k=>[Math.cos(l.ang+k),Math.sin(l.ang+k)]);
-      l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.stay?[0,.15]:[0,.12,.3,.55,.8,1.1])dl.forEach((d,di)=>{
+      l.at.forEach((p,ai)=>{const a=cm(F,p); for(const r of l.exact?[0]:l.stay?[0,.15]:[0,.12,.3,.55,.8,1.1])dl.forEach((d,di)=>{
         // 標籤的邊緣（不是中心）離點固定距離
         const u=l.dirs?d:d, n=Math.hypot(...u)||1, ux=u[0]/n, uy=u[1]/n, g=l.gap+far+r;
         const c=l.dirs?[a[0]+d[0]*(l.w/2+(d[1]?g*.6:g)),a[1]+d[1]*(l.ht/2+(d[0]?g*.6:g))]
@@ -239,9 +239,10 @@ const Fig = (() => {
     // 還是離得遠的，畫一條細線連到自己的點
     F.P=F.P.filter(p=>p.id!=='lead'); if(!((S.st||{}).lead||{}).hide)for(const l of F.L){if(!l.own&&!l.lead||l.pinned||!l.c0)continue;const a=cm(F,l.at[0]),R=rect(l,l.c0),d=dR(R,a);if(d<.5)continue;const e=[Math.max(R[0]+.1,Math.min(R[2]-.1,a[0])),Math.max(R[1],Math.min(R[3],a[1]))],v=[e[0]-a[0],e[1]-a[1]],n=Math.hypot(...v),p=k=>({...l.at[0],ox:(l.at[0].ox||0)+v[0]/n*k,oy:(l.at[0].oy||0)+v[1]/n*k});F.P.push({id:'lead',pts:[p(.09),p(n-.05)],s:{c:'y',w:1,d:'s',...((S.st||{}).lead||{})}});}
     // 字落在斜線區裡：先在斜線上墊一塊白底，線和字再畫上去
-    const HA=F.P.filter(p=>p.area&&p.s.f!=='l').map(p=>p.loops.map(l=>l.map(q=>cm(F,q))));
+    const HA=F.P.filter(p=>p.area&&p.s.f!=='l'&&p.s.f!=='s').map(p=>p.loops.map(l=>l.map(q=>cm(F,q))));
     const inA=(L,x,y)=>{let n=0;for(const l of L)for(let i=0,j=l.length-1;i<l.length;j=i++)if((l[i][1]>y)!==(l[j][1]>y)&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])n^=1;return n;};
     F.pads=HA.length?F.L.filter(l=>{const R=rect(l,l.c0,.04);return HA.some(L=>[0,.25,.5,.75,1].some(u=>[0,.5,1].some(v=>inA(L,R[0]+(R[2]-R[0])*u,R[1]+(R[3]-R[1])*v))));}).map(l=>({l,r:rect(l,l.c0,.04)})):[];
+    F.tops=F.L.filter(l=>l.bg).map(l=>({l,r:rect(l,l.c0,.04)})); // 白底的文字：蓋在線上面
     { let b=[1e9,1e9,-1e9,-1e9]; const inc=(x,y)=>{b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)];};
       F.P.forEach(p=>p.ghost||p.pts.forEach(q=>inc(...cm(F,q)))); F.L.forEach(l=>{const r=rect(l,l.c0);inc(r[0],r[1]);inc(r[2],r[3]);}); if(b[0]>b[2])b=[0,0,1,1]; F.tight=[b[0]-.25,b[1]-.25,b[2]+.25,b[3]+.25]; const T=F.tight,B=F.box; F.box=B?[Math.min(B[0],T[0]),Math.min(B[1],T[1]),Math.max(B[2],T[2]),Math.max(B[3],T[3])]:T; }
     return F;
@@ -265,12 +266,13 @@ const Fig = (() => {
     o.push('\\begin{tikzpicture}['+opt.join(', ')+']');
     if(solid)for(const k of F.used)o.push('  \\coordinate ('+k+') at ('+F.names[k].map(n).join(',')+');');
     const done=new Set(); let padded=!(F.pads||[]).length;
-    const pads=()=>{padded=true;F.pads.forEach(({l})=>{const x=l.w/2+.04,y=l.ht/2+.04,q=(a,b)=>co({...l.at0,ox:l.at0.ox+l.off[0]+a,oy:l.at0.oy+l.off[1]+b});o.push('  \\fill[white] '+[q(-x,-y),q(x,-y),q(x,y),q(-x,y)].join(' -- ')+' -- cycle;');});};
-    F.P.forEach(p=>{ if(!padded&&!p.area&&!p.light)pads(); if(p.ghost)return;
+    const wh=({l})=>{const x=l.w/2+.04,y=l.ht/2+.04,q=(a,b)=>co({...l.at0,ox:l.at0.ox+l.off[0]+a,oy:l.at0.oy+l.off[1]+b});o.push('  \\fill[white] '+[q(-x,-y),q(x,-y),q(x,y),q(-x,y)].join(' -- ')+' -- cycle;');}, pads=()=>{padded=true;F.pads.forEach(wh);};
+    F.P.forEach(p=>{ if(!padded&&!p.area&&!p.light&&!p.back)pads(); if(p.ghost)return;
       if(p.area){ const thin=l=>{const k=l.length>40?Math.max(1,Math.floor(l.length/120)):1;return l.filter((q,i)=>i%k===0||i===l.length-1);};
         const path=p.loops.map(l=>thin(l).map(co).join(' -- ')+' -- cycle').join(' '), c=p.s.c, eo=p.loops.length>1;
         const lightC=bw?'black!14':COL[c]?(c==='k'?'black!14':(c==='y'?'black!50!white!22':COL[c][2]+'!22')):texCol(mix(c,'#ffffff',.78));
         if(p.s.f==='l'){o.push('  \\fill['+(eo?'even odd rule, ':'')+cset(lightC)+'] '+path+';');return;}
+        if(p.s.f==='s'){o.push('  \\fill['+(eo?'even odd rule, ':'')+cset(bw&&c!=='#ffffff'?'black!40':texCol(c))+'] '+path+';');return;}
         const H=hatch(F,p); o.push('  \\begin{scope}'+(eo?'[even odd rule]':''),'    \\clip '+path+';');
         for(const g of H)o.push('    \\foreach \\i in {'+g.k0+',...,'+g.k1+'} \\draw['+(col(c)==='black'?'':cset(col(c))+', ')+'very thin] ({'+n(g.x0)+'cm},{('+n(g.y0)+'+\\i*'+HD+')*1cm}) -- ({'+n(g.x1)+'cm},{('+n(g.y1)+'+\\i*'+HD+')*1cm});');
         o.push('  \\end{scope}'); return; }
@@ -284,6 +286,7 @@ const Fig = (() => {
       else if(p.pts.length>30){const k=Math.max(1,Math.floor(p.pts.length/150));o.push('  \\draw['+sty(p)+'] plot coordinates {'+p.pts.filter((q,i)=>i%k===0||i===p.pts.length-1).map(co).join(' ')+'};');}
       else o.push('  \\draw['+sty(p)+'] '+p.pts.map(co).join(' -- ')+(p.closed?' -- cycle':'')+';');
     });
+    (F.tops||[]).forEach(wh);
     const nd=(l,at,t)=>{const off=l.off, m={...l.at0,ox:l.at0.ox+(l.num==='y'?off[0]+l.w/2:off[0]),oy:l.at0.oy+off[1]};const c=col(l.c); const a=[];if(l.num==='y')a.push('anchor=east');if(c!=='black')a.push('text='+c);
       return '\\node'+(a.length?'['+a.join(', ')+']':'')+' at '+(at?at(m):co(m))+' {$'+(t||l.tex)+'$};';};
     if(!F.cmOnly)for(const k of ['x','y']){ const by={}; F.L.filter(l=>l.num===k&&!l.pinned&&!l.moved).forEach(l=>{const key=n(l.off[1]);(by[key]=by[key]||[]).push(l);});
