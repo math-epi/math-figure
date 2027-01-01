@@ -223,7 +223,7 @@ const Fig = (() => {
         let cost=di*.06+ai*.25+r*1.6+(di>=own?.6:0); const R=rect(l,c,.05);
         for(const q of rects){const o=ov(R,q);if(o)cost+=30+o*40;} for(const q of dots)if(ov(R,q))cost+=12;
         for(const s of segs)for(let i=1;i<s.p.length;i++){const h=hits(R,s.p[i-1],s.p[i]);if(h)cost+=s.w*(.05+h)*(s.p.length>2?2:1.2)*2;}
-        if(l.own){cost+=r*1;const d0=dR(R,a);for(const [z,b] of mine)if(z!==l&&Math.hypot(b[0]-a[0],b[1]-a[1])>1e-6&&dR(R,b)<d0+.1)cost+=9;}
+        if(l.own){cost+=r*1;const d0=dR(R,a);for(const [z,b] of mine)if(z!==l&&Math.hypot(b[0]-a[0],b[1]-a[1])>1e-6&&dR(R,b)<d0+.1)cost+=9; /* rival：沒有標籤的點（格子點），也不能離它們比較近 */ if(l.rival)for(const q of l.rival){const b=cm(F,q);if(Math.hypot(b[0]-a[0],b[1]-a[1])>1e-6&&dR(R,b)<d0+.03){cost+=2;break;}}}
         if(gb&&l.at.length>2)cost+=8*Math.max(0,(Math.max(0,gb[0]-R[0])+Math.max(0,R[2]-gb[2]))/(gb[2]-gb[0])-.12);
         if(cost<bc-1e-9){bc=cost;best=[p,c];} });});
       if(gb&&l.at.length>2&&bc>2.2&&!l.stay&&!l.inside&&!l.box&&!l.first&&l.w>2.5*fs){ const a=cm(F,l.at[0]),lo=gb[0]+l.w/2,hi=gb[2]-l.w/2,X=lo>hi?[(gb[0]+gb[2])/2]:Array.from({length:13},(q,i)=>lo+(hi-lo)*i/12);

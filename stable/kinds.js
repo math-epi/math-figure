@@ -192,8 +192,14 @@ KIND.region=(h,S)=>{ const A=axes(h,S.ax), {add,dot,pt,lab,st,errs}=h, {x0,x1,y0
   if(poly.length>2)h.area('sh',[poly.map(p=>pt(p))],{c:'y',f:'h'}); else h.notes.push('這些條件在目前範圍內沒有共同區域');
   lines.forEach(L=>{ const e=[]; if(Math.abs(L.b)>1e-9)for(const x of [x0,x1]){const y=-(L.a*x+L.c)/L.b;if(y>=y0-1e-9&&y<=y1+1e-9)e.push([x,y]);} if(Math.abs(L.a)>1e-9)for(const y of [y0,y1]){const x=-(L.b*y+L.c)/L.a;if(x>=x0-1e-9&&x<=x1+1e-9)e.push([x,y]);} const p=e[0],q=e.find(r=>Math.hypot(r[0]-p[0],r[1]-p[1])>1e-6); if(!p||!q)return;
     const id='l'+L.i,c=CC[L.i%6]; const onAx=(near(L.c,0)&&(near(L.a,0)||near(L.b,0))); if(!onAx)add(id,[pt(p),pt(q)],{c,w:2,d:L.op.length>1||L.op==='='?'s':'d'}); if(S.label&&!onAx)lab(id+'l',{tex:L.t,at:[.97,.03,.85,.15,.7].map(u=>pt([p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u])),dirs:['e','ne','se','n','w','nw','sw','s'],c:st(id,{c}).c,gap:.12,late:1}); });
-  if(S.ver)poly.forEach((p,i)=>{ const on=lines.filter(L=>Math.abs(L.a*p[0]+L.b*p[1]+L.c)<1e-7); if(on.length<2)return; dot('v'+i,pt(p),on.some(L=>L.op==='<'||L.op==='>'),/* 不屬於解的頂點畫空心 */{c:'k',w:2}); lab('v'+i+'l',{tex:co(...p),at:[pt(p)],dirs:['ne','nw','se','sw','e','w']}); });
-  A.finish(); return A; };
+  // 格子點：解裡面 x、y 都是整數的點；沒有等號的邊界不算。整塊區域都在畫面裡時全部畫，才能寫總數；伸到畫面外的，太靠近邊緣（箭頭）的不畫
+  let info='',rival=null; if(S.lat&&poly.length>2){ const G=[],u=A.unit||[1,1],X=poly.map(p=>p[0]),Y=poly.map(p=>p[1]),C=lines.filter(L=>L.op!=='='),B=1e6,sg=L=>L.op[0]==='>'?-1:1, all=C.reduce((P,L)=>clip(P,p=>sg(L)*(L.a*p[0]+L.b*p[1]+L.c)),[[-B,-B],[B,-B],[B,B],[-B,B]]), fin=all.every(p=>p.every(v=>Math.abs(v)<B-1)), whole=fin&&all.every(p=>p[0]>x0-1e-7&&p[0]<x1+1e-7&&p[1]>y0-1e-7&&p[1]<y1+1e-7), mx=whole?0:.2/u[0], my=whole?0:.2/u[1];
+    for(let y=Math.ceil(Math.max(y0+my/4-1e-7,Math.min(...Y)-1e-7));y<=Math.min(y1-my+1e-7,Math.max(...Y)+1e-7);y++)for(let x=Math.ceil(Math.max(x0+mx/4-1e-7,Math.min(...X)-1e-7));x<=Math.min(x1-mx+1e-7,Math.max(...X)+1e-7);x++){
+      if(C.every(L=>{const v=sg(L)*(L.a*x+L.b*y+L.c);return L.op.length>1?v<1e-7:v<-1e-7;}))G.push([x||0,y||0]); if(G.length>600)break; }
+    if(G.length>600)h.notes.push('格子點太多，沒有畫出來；把坐標軸的範圍改小就會出現'); else if(!h.off('lat')){ G.forEach(p=>dot('lat',pt(p),false,{c:'k',w:2})); rival=G.map(p=>pt(p)); }
+    if(fin&&!whole)h.notes.push('區域有一部分在畫面外，那裡的格子點沒有畫；把坐標軸的範圍改大就會出現'); else if(!G.length)h.notes.push('這個區域裡沒有格子點'); else if(whole&&G.length<=600&&!h.off('lat'))info='格子點共 '+G.length+' 個'; }
+  if(S.ver)poly.forEach((p,i)=>{ const on=lines.filter(L=>Math.abs(L.a*p[0]+L.b*p[1]+L.c)<1e-7); if(on.length<2)return; dot('v'+i,pt(p),on.some(L=>L.op==='<'||L.op==='>'),/* 不屬於解的頂點畫空心 */{c:'k',w:2}); lab('v'+i+'l',{tex:co(...p),at:[pt(p)],dirs:['ne','nw','se','sw','e','w'],...rival?{own:1,rival}:{}}); });
+  A.finish(); return info?{...A,info}:A; };
 const clip=(P,g)=>{const r=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=g(p),b=g(q);if(a<=1e-12)r.push(p);if((a<-1e-12&&b>1e-12)||(a>1e-12&&b<-1e-12)){const t=a/(a-b);r.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}});return r.filter((p,i)=>{const q=r[(i+1)%r.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>1e-9;});};
 
 /* ===== 平面圖形的共用記號 ===== */
