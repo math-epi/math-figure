@@ -415,14 +415,19 @@ KIND.synd=(h,S)=>{ const {add,pt,lab,errs}=h, em=S.fs*PT, G={proj:m=>[m[0],m[1]]
   const st=[]; let cur=C; D.forEach(b=>{const s=[cur[0]],p=[];for(let i=1;i<cur.length;i++){p.push(times(s[i-1],b));s.push(plus(cur[i],p[i-1]));}st.push({p,s});cur=s.slice(0,-1);}); const quo=cur, fq=doQ?quo.map(v=>over(v,qa)):quo;
   // 每一欄的寬度：數字對齊，負號掛在左邊
   const TC=C.map(T), rows=st.map(r=>({p:r.p.map(T),s:r.s.map(T)})), TQ=doQ?fq.map(T):[], kx=+S.cw, ky=+S.rh;
-  const W=TC.map((t,i)=>{const L=[t,TQ[i],...rows.flatMap(r=>[r.s[i],i?r.p[i-1]:0])].filter(Boolean).map(wid);return [Math.max(...L.map(w=>w[0]+w[1]/2)),Math.max(...L.map(w=>w[1]/2))];}), step=Math.max(...W.slice(1).map((w,i)=>W[i][1]+w[0]))+.8*kx, X=W.map((w,i)=>({c:i*step,l:i*step-w[0],r:i*step+w[1]})), x=X[deg].r;
-  const P=(a,b)=>pt([a*em,b*em]), put=(id,t,c,y)=>S.blank&&h.student&&!/^[cd]\d/.test(id)||lab(id,{tex:t,at:[P(c-wid(t)[0]/2,y)],dirs:['c'],stay:1,exact:1}), H=L=>Math.max(...L.map(half));
+  // 學生版留空時，欄寬、列高、方框都只看題目給的數，不能看答案，不然會透露答案的長短；每格留「負號加兩位數」
+  const bk=!!S.blank, hid=bk&&h.student, room=[.78,1], tall=bk?([...TC,...D.map(T)].some(t=>/frac/.test(t))?.8:.5):0;
+  const W=TC.map((t,i)=>{const L=[t,...(hid?[]:[TQ[i],...rows.flatMap(r=>[r.s[i],i?r.p[i-1]:0])])].filter(Boolean).map(wid);if(bk)L.push(room);return [Math.max(...L.map(w=>w[0]+w[1]/2)),Math.max(...L.map(w=>w[1]/2))];}), step=Math.max(...W.slice(1).map((w,i)=>W[i][1]+w[0]))+.8*kx, X=W.map((w,i)=>({c:i*step,l:i*step-w[0],r:i*step+w[1]})), x=X[deg].r;
+  const P=(a,b)=>pt([a*em,b*em]), put=(id,t,c,y)=>S.blank&&h.student&&!/^[cd]\d/.test(id)||lab(id,{tex:t,at:[P(c-wid(t)[0]/2,y)],dirs:['c'],stay:1,exact:1}), H=L=>Math.max(tall,...(hid?[]:L.map(half)));
   const LX=x+.7, mark=(k,y)=>{const t=T(D[k]),w=wid(t),a=half(t),cx=LX+.45+w[0]+w[1]/2;add('dv'+k,[P(LX,y+Math.max(a,.36)+.2),P(LX,y-a-.3),P(cx+w[1]/2+.4,y-a-.3)],{w:1});put('d'+k,t,cx,y);};
-  let y=0, hh=H(TC); TC.forEach((t,i)=>put('c'+i,t,X[i].c,y)); mark(0,y);
+  let y=0, hh=Math.max(tall,...TC.map(half)); TC.forEach((t,i)=>put('c'+i,t,X[i].c,y)); mark(0,y);
   rows.forEach((r,k)=>{ const e=r.s.length-1, hp=H(r.p), hs=H(r.s); y-=hh+.72*ky+hp; r.p.forEach((t,i)=>put('p'+k+'n'+(i+1),t,X[i+1].c,y)); y-=hp+.42*ky; add('ln'+k,[P(X[0].l-.25,y),P(X[e].r+.3,y)],{w:1}); y-=Math.max(.4*ky,S.box?.5:.3)+hs;
-    r.s.forEach((t,i)=>put(i===e?'r'+k:'s'+k+'n'+i,t,X[i].c,y)); if(S.box){const t=r.s[e],w=wid(t),v=half(t)+.28,z=X[e].c;add('r'+k+'x',[P(z-w[1]/2-w[0]-.28,y-v),P(z+w[1]/2+.28,y-v),P(z+w[1]/2+.28,y+v),P(z-w[1]/2-w[0]-.28,y+v)],{w:1},{closed:1});}
+    r.s.forEach((t,i)=>put(i===e?'r'+k:'s'+k+'n'+i,t,X[i].c,y)); if(S.box){const t=r.s[e],w=hid?room:wid(t),v=(hid?tall:half(t))+.28,z=X[e].c;add('r'+k+'x',[P(z-w[1]/2-w[0]-.28,y-v),P(z+w[1]/2+.28,y-v),P(z+w[1]/2+.28,y+v),P(z-w[1]/2-w[0]-.28,y+v)],{w:1},{closed:1});}
     hh=hs; if(k+1<rows.length&&(S.diff||S.every))mark(k+1,y); });
-  if(doQ){ const t=T(qa),w=wid(t),e=deg-1,hs=H(rows[0].s.slice(0,-1)),vx=X[0].l-.5,b=y-hs-.42*ky; add('qv',[P(vx,y+hs+.12),P(vx,b),P(X[e].r+.25,b)],{w:1}); put('qa',t,vx-.42-w[1]/2,y); const hq=H(TQ); TQ.forEach((t,i)=>put('q'+i,t,X[i].c,b-.42*ky-hq)); }
+  let low=y-hh, left=X[0].l;
+  if(doQ){ const t=T(qa),w=hid?room:wid(t),e=deg-1,hs=H(rows[0].s.slice(0,-1)),vx=X[0].l-.5,b=y-hs-.42*ky; add('qv',[P(vx,y+hs+.12),P(vx,b),P(X[e].r+.25,b)],{w:1}); put('qa',t,vx-.42-w[1]/2,y); const hq=H(TQ); TQ.forEach((t,i)=>put('q'+i,t,X[i].c,b-.42*ky-hq)); low=b-.42*ky-2*hq; left=vx-.42-w[1]-w[0]; }
+  // 最左下角放一個看不見的小點，印出來才會留下書寫的空間
+  if(bk)h.area('room',[[P(left,low),P(left+.02,low),P(left,low+.02)]],{c:'#ffffff',f:'s'});
   const lin=b=>'(x'+(is0(b)?'':(b[0]<0n?' + ':' − ')+plain(abs(b),dc))+')', same=rep&&!S.diff, R=st.map(r=>r.s[r.s.length-1]);
   if(!Object.keys(errs).length){ if(!rep)G.info='除以 '+say(doQ?[qa,neg(times(D[0],qa))]:[ONE,neg(D[0])],'x',dc)+'：商式 '+say(fq,'x',dc)+'，餘式 '+plain(R[0],dc);
     else if(same&&D.length===deg){G.info='f(x) = '+say([quo[0],...R.slice().reverse()],is0(D[0])?'x':lin(D[0]),dc); if(deg===3)G.info+=is0(R[2])?'，對稱中心 ('+plain(D[0],dc)+', '+plain(R[0],dc)+')':'（要找對稱中心，除數填 '+plain(over(neg(C[1]),times(Q(3n),C[0])),dc).replace('−','-')+'）';}
