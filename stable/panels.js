@@ -81,6 +81,7 @@ const F_=k=>[T[k][0],'func:'+k];
 const CAT=[['自己畫',[['自由畫圖','free']]],
  ['數線',[['不等式解集','line'],['距離與分點','dist']]],
  ['函數圖形',Object.keys(T).map(F_)],
+ ['多項式',[['綜合除法','synd:one'],['連續綜合除法','synd:rep']]],
  ['平面圖形',[['三角形','tri'],['圓與切線','circ'],['平行四邊形','quad:para'],['長方形','quad:rect'],['正方形','quad:sq'],['菱形','quad:rhom'],['梯形','quad:trap'],['鳶形','quad:kite'],['正多邊形','quad:poly'],['兩圓與公切線','circ2'],['向量','vec']]],
  ['角度與測量',[['平行線與截線','trans:cut'],['平行線截線段','trans:prop'],['廣義角','unit:gen'],['單位圓','unit:cir'],['仰角','sight:one'],['兩次仰角','sight:two'],['俯角','sight:down']]],
  ['曲線與區域',[['自己輸入方程式','eq'],['圓','conic:circle'],['橢圓','conic:ellipse'],['拋物線','conic:para'],['雙曲線','conic:hyper'],['不等式區域','region']]],

@@ -372,3 +372,70 @@ FigUI.HINT.tri3='在空白處拖曳可以轉視角。';
 const NM=[[/^pf|^pe/,'平面'],[/^px/,'交線'],[/^pl/,'交線名稱'],[/^pn/,'平面名稱'],[/^P/,'交點']];
 FigUI.EXT.tri3={name:id=>id==='lead'?'引線':(NM.find(q=>q[0].test(id))||[])[1]||null,extra:()=>'',group:(id,F,isLab)=>{const n=x=>x.replace(/\d+/g,'#'),L=[...new Set((isLab?F.L:F.P).map(x=>x.id))].filter(x=>/\d/.test(id)&&n(x)===n(id));return L.length>1?L:[];},txt:()=>false};
 }
+
+/* ================================================================
+   綜合除法：填係數和除數，中間的數字自動算（用分數精確計算）
+   ================================================================ */
+{
+const {KIND,parse,PT}=Fig, {row,seg,chk,inp,err,note,fs,rng}=FigUI.H;
+/* ---------- 分數 [分子, 分母]，分母恆正 ---------- */
+const g0=(a,b)=>{a=a<0n?-a:a;while(b)[a,b]=[b,a%b];return a;}, Q=(p,q=1n)=>{if(q===0n)throw Error('不能除以 0');if(q<0n){p=-p;q=-q;}const g=g0(p,q)||1n;return [p/g,q/g];};
+const plus=(a,b)=>Q(a[0]*b[1]+b[0]*a[1],a[1]*b[1]), times=(a,b)=>Q(a[0]*b[0],a[1]*b[1]), over=(a,b)=>Q(a[0]*b[1],a[1]*b[0]), neg=a=>[-a[0],a[1]], Z=Q(0n), ONE=Q(1n), is0=a=>a[0]===0n;
+const dec=v=>{const m=String(v).match(/^(\d*)\.?(\d*)$/);if(!m)throw Error('數字太大或太小');return Q(BigInt(m[1]+m[2]),10n**BigInt(m[2].length));};
+/* 算式 → 多項式（由低次到高次的係數） */
+const MAXD=8, trim=p=>{while(p.length>1&&is0(p[p.length-1]))p.pop();if(p.length>MAXD+1)throw Error('最多到 '+MAXD+' 次');return p;};
+const padd=(a,b)=>trim(Array.from({length:Math.max(a.length,b.length)},(q,i)=>plus(a[i]||Z,b[i]||Z))), pmul=(a,b)=>{const r=Array(a.length+b.length-1).fill(Z);a.forEach((x,i)=>b.forEach((y,j)=>{r[i+j]=plus(r[i+j],times(x,y));}));return trim(r);};
+const only=()=>{throw Error('只能填整數、分數或小數');};
+function poly(n){ switch(n.o){ case'n':return [dec(n.v)]; case'x':return [Z,ONE]; case'neg':return poly(n.a).map(neg); case'+':return padd(poly(n.a),poly(n.b)); case'-':return padd(poly(n.a),poly(n.b).map(neg)); case'*':return pmul(poly(n.a),poly(n.b));
+  case'/':{const d=poly(n.b);if(d.length>1)only();return poly(n.a).map(v=>over(v,d[0]));}
+  case'^':{const e=poly(n.b);if(e.length>1||e[0][1]!==1n||e[0][0]<0n)only();if(e[0][0]>BigInt(MAXD))throw Error('最多到 '+MAXD+' 次');let r=[ONE];const a=poly(n.a);for(let i=0n;i<e[0][0];i++)r=pmul(r,a);return r;} default:only(); } }
+const nz=s=>String(s).replace(/[＋－／＾．]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)), rd=s=>poly(parse(nz(s)));
+const rat=s=>{const p=rd(s);if(p.length>1)only();return p[0];}, hasX=s=>/[xXｘＸ]/.test(s), list=s=>String(s).split(/[,，、;；]/).map(t=>t.trim());
+// 被除式：打係數或打整個多項式都可以，回傳由高次到低次
+const coefs=s=>{ s=nz(s).trim(); if(!s)throw Error('請填係數'); if(hasX(s))return rd(s).reverse(); let L=list(s); if(L.length===1)L=s.split(/\s+/); while(L.length&&!L[L.length-1])L.pop(); if(L.some(t=>!t))throw Error('有一項是空的，缺的項要填 0'); if(L.length>MAXD+1)throw Error('最多到 '+MAXD+' 次'); return L.map(rat); };
+// 除式 ax+c 或除數 b；填除數時，a 用分母（1/2 就是 2x−1）
+const divisor=s=>{ if(!String(s).trim())throw Error('請填除數'); if(!hasX(s)){const b=rat(s);return {b,a:Q(b[1])};} const p=rd(s); if(p.length!==2)throw Error('除式要是一次式'); return {b:over(neg(p[0]),p[1]),a:p[1]}; };
+/* ---------- 寫法 ---------- */
+const abs=a=>a[0]<0n?neg(a):a, fin=q=>{while(q%2n===0n)q/=2n;while(q%5n===0n)q/=5n;return q===1n;};
+const plain=(a,d)=>{const s=a[0]<0n?'−':'',u=abs(a);if(u[1]===1n)return s+u[0];if(d&&fin(u[1])){let k=1,t=10n;while(t%u[1])t*=10n,k++;const z=String(u[0]*t/u[1]).padStart(k+1,'0');return s+z.slice(0,-k)+'.'+z.slice(-k);}return s+u[0]+'/'+u[1];};
+const texQ=(a,d)=>{const t=plain(abs(a),d),s=a[0]<0n?'-':'',m=t.split('/');return s+(m[1]?'\\dfrac{'+m[0]+'}{'+m[1]+'}':t);};
+const sup=n=>n<2?'':String(n).replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+// 由高次到低次的係數 → 文字，v 是變數的寫法
+const say=(C,v='x',d)=>{const n=C.length-1;let o='';C.forEach((c,i)=>{const e=n-i;if(is0(c))return;let t=plain(abs(c),d);if(e){if(t==='1')t='';else if(t.includes('/'))t='('+t+')';t+=v+sup(e);}o+=o?(c[0]<0n?' − ':' + ')+t:(c[0]<0n?'−':'')+t;});return o||'0';};
+/* ---------- 排版：單位是公分，間距用字級的倍數，放大字級時一起放大 ---------- */
+// 寬度用字數估，考卷的字型和畫面都放得下；分數的高度照考卷的字型留
+const wid=t=>{const m=t.match(/^(-?)(?:\\dfrac\{(.*)\}\{(.*)\}|(.*))$/),k=s=>[...s].reduce((a,c)=>a+(c==='.'?.28:.5),0);return [m[1]?.78:0,m[2]?Math.max(k(m[2]),k(m[3]))+.24:k(m[4])];}, half=t=>/frac/.test(t)?1.2:.36;
+KIND.synd=(h,S)=>{ const {add,pt,lab,errs}=h, em=S.fs*PT, G={proj:m=>[m[0],m[1]],unit:[1,1]}, rep=S.sy==='rep', good=(p,f,d)=>{try{return f();}catch(e){errs[p]=e.message;return d;}};
+  const C=good('c',()=>{const c=coefs(S.c);if(c.length<2)throw Error('至少要一次式，例如 1, -2');if(is0(c[0]))throw Error('最高次的係數不能是 0');return c;},null); if(!C)return {...G,box:[-2,-1,2,1]};
+  const dc=(S.c+S.d+(rep?S.ds:S.a)).includes('.'), deg=C.length-1, T=a=>texQ(a,dc); let D;
+  if(rep&&S.diff)D=good('ds',()=>{const L=list(S.ds).filter(Boolean);if(!L.length)throw Error('請填除數');if(L.length>deg)throw Error(deg+' 次式最多除 '+deg+' 次');return L.map(t=>divisor(t).b);},[ONE]);
+  else{ const b=good('d',()=>divisor(S.d),{b:ONE,a:ONE}); let n=1; if(rep)n=good('n',()=>{const v=rat(S.n);if(v[1]!==1n||v[0]<1n)throw Error('次數要填 1 以上的整數');if(v[0]>BigInt(deg))throw Error(deg+' 次式最多除 '+deg+' 次');return Number(v[0]);},deg); D=Array(n).fill(b.b); D.a=b.a; }
+  const qa=!rep&&S.q?good('a',()=>{const a=S.a.trim()?rat(S.a):D.a;if(is0(a))throw Error('不能除以 0');return a;},ONE):ONE, doQ=!rep&&S.q&&!(qa[0]===1n&&qa[1]===1n);
+  // 計算：每一次的乘積列、相加列
+  const st=[]; let cur=C; D.forEach(b=>{const s=[cur[0]],p=[];for(let i=1;i<cur.length;i++){p.push(times(s[i-1],b));s.push(plus(cur[i],p[i-1]));}st.push({p,s});cur=s.slice(0,-1);}); const quo=cur, fq=doQ?quo.map(v=>over(v,qa)):quo;
+  // 每一欄的寬度：數字對齊，負號掛在左邊
+  const TC=C.map(T), rows=st.map(r=>({p:r.p.map(T),s:r.s.map(T)})), TQ=doQ?fq.map(T):[], kx=+S.cw, ky=+S.rh;
+  const W=TC.map((t,i)=>{const L=[t,TQ[i],...rows.flatMap(r=>[r.s[i],i?r.p[i-1]:0])].filter(Boolean).map(wid);return [Math.max(...L.map(w=>w[0]+w[1]/2)),Math.max(...L.map(w=>w[1]/2))];}), step=Math.max(...W.slice(1).map((w,i)=>W[i][1]+w[0]))+.8*kx, X=W.map((w,i)=>({c:i*step,l:i*step-w[0],r:i*step+w[1]})), x=X[deg].r;
+  const P=(a,b)=>pt([a*em,b*em]), put=(id,t,c,y)=>lab(id,{tex:t,at:[P(c-wid(t)[0]/2,y)],dirs:['c'],stay:1,exact:1}), H=L=>Math.max(...L.map(half));
+  const LX=x+.7, mark=(k,y)=>{const t=T(D[k]),w=wid(t),a=half(t),cx=LX+.45+w[0]+w[1]/2;add('dv'+k,[P(LX,y+Math.max(a,.36)+.2),P(LX,y-a-.3),P(cx+w[1]/2+.4,y-a-.3)],{w:1});put('d'+k,t,cx,y);};
+  let y=0, hh=H(TC); TC.forEach((t,i)=>put('c'+i,t,X[i].c,y)); mark(0,y);
+  rows.forEach((r,k)=>{ const e=r.s.length-1, hp=H(r.p), hs=H(r.s); y-=hh+.72*ky+hp; r.p.forEach((t,i)=>put('p'+k+'n'+(i+1),t,X[i+1].c,y)); y-=hp+.42*ky; add('ln'+k,[P(X[0].l-.25,y),P(X[e].r+.3,y)],{w:1}); y-=Math.max(.4*ky,S.box?.5:.3)+hs;
+    r.s.forEach((t,i)=>put(i===e?'r'+k:'s'+k+'n'+i,t,X[i].c,y)); if(S.box){const t=r.s[e],w=wid(t),v=half(t)+.28,z=X[e].c;add('r'+k+'x',[P(z-w[1]/2-w[0]-.28,y-v),P(z+w[1]/2+.28,y-v),P(z+w[1]/2+.28,y+v),P(z-w[1]/2-w[0]-.28,y+v)],{w:1},{closed:1});}
+    hh=hs; if(k+1<rows.length&&(S.diff||S.every))mark(k+1,y); });
+  if(doQ){ const t=T(qa),w=wid(t),e=deg-1,hs=H(rows[0].s.slice(0,-1)),vx=X[0].l-.5,b=y-hs-.42*ky; add('qv',[P(vx,y+hs+.12),P(vx,b),P(X[e].r+.25,b)],{w:1}); put('qa',t,vx-.42-w[1]/2,y); const hq=H(TQ); TQ.forEach((t,i)=>put('q'+i,t,X[i].c,b-.42*ky-hq)); }
+  const lin=b=>'(x'+(is0(b)?'':(b[0]<0n?' + ':' − ')+plain(abs(b),dc))+')', same=rep&&!S.diff, R=st.map(r=>r.s[r.s.length-1]);
+  if(!Object.keys(errs).length){ if(!rep)G.info='除以 '+say(doQ?[qa,neg(times(D[0],qa))]:[ONE,neg(D[0])],'x',dc)+'：商式 '+say(fq,'x',dc)+'，餘式 '+plain(R[0],dc);
+    else if(same&&D.length===deg){G.info='f(x) = '+say([quo[0],...R.slice().reverse()],is0(D[0])?'x':lin(D[0]),dc); if(deg===3)G.info+=is0(R[2])?'，對稱中心 ('+plain(D[0],dc)+', '+plain(R[0],dc)+')':'（要找對稱中心，除數填 '+plain(over(neg(C[1]),times(Q(3n),C[0])),dc).replace('−','-')+'）';}
+    else G.info='餘式依序是 '+R.map(r=>plain(r,dc)).join('、')+'，最後的商式 '+say(quo,'x',dc); }
+  return G; };
+const DEF={one:{c:'2, 3, -4, 5',d:'1/2'},rep:{c:'1, -3, 5, -1',d:'1'}};
+Object.assign(FigUI.MORE,{synd:()=>({pos:{},txt:{},st:{},fs:12,sy:'one',...DEF.one,q:true,a:'',box:true,n:'3',diff:false,ds:'1, -2',every:false,cw:1,rh:1})});
+FigUI.VAR.synd='sy'; FigUI.PICK.synd=f=>({...DEF[f]});
+FigUI.PANEL.synd=S=>{const r=S.sy==='rep'; return fs(r?'連續綜合除法':'綜合除法',row('被除式',inp('c','w','例如 1, -3, 5, -1','被除式的係數'))+err('c')+note('由高次填到低次，用逗號隔開，缺的項填 0。也可以直接打 x^3-3x^2+5x-1。')
+   +(r&&S.diff?row('依序除以',inp('ds','w','例如 1, -2','依序的除數'))+err('ds')+note('除以 x − 1 填 1，除以 x + 2 填 -2。'):row('除數',inp('d','w','例如 1/2','除數'))+err('d')+note(r?'除以 x − 1 就填 1。':'除以 2x − 1，填 1/2 或直接打 2x-1 都可以。'))
+   +(r?(S.diff?'':row('連除',inp('n','s','','連除幾次')+'次')+err('n'))+chk('diff','每次除不同的數')+(S.diff?'':chk('every','每次都寫出除數')):chk('q','商式再除以 x 的係數')+(S.q?row('除以',inp('a','s','自動','商式再除以'))+err('a')+note('空著會自動判斷，例如除以 2x − 1 就是 2。是 1 的時候不用再除，不會多出一列。'):'')))
+  +fs('畫法',chk('box','餘式加方框')+row('左右間距',rng('cw',.5,3,.1,'左右間距'))+row('上下間距',rng('rh',.6,3,.1,'上下間距'))+row('字級',seg('fs',[[10,'10'],[12,'12'],[14,'14']],'字級')));};
+FigUI.HINT.synd='點數字可以改成別的字，例如 a；要留給學生算的，勾「只印在教師版」。';
+const N=[[/^c\d/,'係數'],[/^p\d/,'乘出來的數'],[/^s\d/,'相加的數'],[/^r\dx/,'餘式的方框'],[/^r\d/,'餘式'],[/^dv/,'除數的框線'],[/^d\d/,'除數'],[/^ln/,'橫線'],[/^qv/,'再除一次的框線'],[/^qa/,'再除的數'],[/^q\d/,'除完的商式']];
+FigUI.EXT.synd={name:id=>(N.find(q=>q[0].test(id))||[])[1]||null,extra:()=>'',txt:()=>false,group:(id,F,isLab)=>{const q=N.find(q=>q[0].test(id));if(!q)return [];const L=[...new Set((isLab?F.L:F.P).map(x=>x.id))].filter(i=>N.find(z=>z[0].test(i))===q);return L.length>1?L:[];}};
+}
