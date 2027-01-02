@@ -416,7 +416,7 @@ KIND.synd=(h,S)=>{ const {add,pt,lab,errs}=h, em=S.fs*PT, G={proj:m=>[m[0],m[1]]
   // 每一欄的寬度：數字對齊，負號掛在左邊
   const TC=C.map(T), rows=st.map(r=>({p:r.p.map(T),s:r.s.map(T)})), TQ=doQ?fq.map(T):[], kx=+S.cw, ky=+S.rh;
   const W=TC.map((t,i)=>{const L=[t,TQ[i],...rows.flatMap(r=>[r.s[i],i?r.p[i-1]:0])].filter(Boolean).map(wid);return [Math.max(...L.map(w=>w[0]+w[1]/2)),Math.max(...L.map(w=>w[1]/2))];}), step=Math.max(...W.slice(1).map((w,i)=>W[i][1]+w[0]))+.8*kx, X=W.map((w,i)=>({c:i*step,l:i*step-w[0],r:i*step+w[1]})), x=X[deg].r;
-  const P=(a,b)=>pt([a*em,b*em]), put=(id,t,c,y)=>lab(id,{tex:t,at:[P(c-wid(t)[0]/2,y)],dirs:['c'],stay:1,exact:1}), H=L=>Math.max(...L.map(half));
+  const P=(a,b)=>pt([a*em,b*em]), put=(id,t,c,y)=>S.blank&&h.student&&!/^[cd]\d/.test(id)||lab(id,{tex:t,at:[P(c-wid(t)[0]/2,y)],dirs:['c'],stay:1,exact:1}), H=L=>Math.max(...L.map(half));
   const LX=x+.7, mark=(k,y)=>{const t=T(D[k]),w=wid(t),a=half(t),cx=LX+.45+w[0]+w[1]/2;add('dv'+k,[P(LX,y+Math.max(a,.36)+.2),P(LX,y-a-.3),P(cx+w[1]/2+.4,y-a-.3)],{w:1});put('d'+k,t,cx,y);};
   let y=0, hh=H(TC); TC.forEach((t,i)=>put('c'+i,t,X[i].c,y)); mark(0,y);
   rows.forEach((r,k)=>{ const e=r.s.length-1, hp=H(r.p), hs=H(r.s); y-=hh+.72*ky+hp; r.p.forEach((t,i)=>put('p'+k+'n'+(i+1),t,X[i+1].c,y)); y-=hp+.42*ky; add('ln'+k,[P(X[0].l-.25,y),P(X[e].r+.3,y)],{w:1}); y-=Math.max(.4*ky,S.box?.5:.3)+hs;
@@ -429,13 +429,13 @@ KIND.synd=(h,S)=>{ const {add,pt,lab,errs}=h, em=S.fs*PT, G={proj:m=>[m[0],m[1]]
     else G.info='餘式依序是 '+R.map(r=>plain(r,dc)).join('、')+'，最後的商式 '+say(quo,'x',dc); }
   return G; };
 const DEF={one:{c:'2, 3, -4, 5',d:'1/2'},rep:{c:'1, -3, 5, -1',d:'1'}};
-Object.assign(FigUI.MORE,{synd:()=>({pos:{},txt:{},st:{},fs:12,sy:'one',...DEF.one,q:true,a:'',box:true,n:'3',diff:false,ds:'1, -2',every:false,cw:1,rh:1})});
+Object.assign(FigUI.MORE,{synd:()=>({pos:{},txt:{},st:{},fs:12,sy:'one',...DEF.one,q:true,a:'',box:true,n:'3',diff:false,ds:'1, -2',every:false,blank:false,cw:1,rh:1})});
 FigUI.VAR.synd='sy'; FigUI.PICK.synd=f=>({...DEF[f]});
 FigUI.PANEL.synd=S=>{const r=S.sy==='rep'; return fs(r?'連續綜合除法':'綜合除法',row('被除式',inp('c','w','例如 1, -3, 5, -1','被除式的係數'))+err('c')+note('由高次填到低次，用逗號隔開，缺的項填 0。也可以直接打 x^3-3x^2+5x-1。')
    +(r&&S.diff?row('依序除以',inp('ds','w','例如 1, -2','依序的除數'))+err('ds')+note('除以 x − 1 填 1，除以 x + 2 填 -2。'):row('除數',inp('d','w','例如 1/2','除數'))+err('d')+note(r?'除以 x − 1 就填 1。':'除以 2x − 1，填 1/2 或直接打 2x-1 都可以。'))
    +(r?(S.diff?'':row('連除',inp('n','s','','連除幾次')+'次')+err('n'))+chk('diff','每次除不同的數')+(S.diff?'':chk('every','每次都寫出除數')):chk('q','商式再除以 x 的係數')+(S.q?row('除以',inp('a','s','自動','商式再除以'))+err('a')+note('空著會自動判斷，例如除以 2x − 1 就是 2。是 1 的時候不用再除，不會多出一列。'):'')))
-  +fs('畫法',chk('box','餘式加方框')+row('左右間距',rng('cw',.5,3,.1,'左右間距'))+row('上下間距',rng('rh',.6,3,.1,'上下間距'))+row('字級',seg('fs',[[10,'10'],[12,'12'],[14,'14']],'字級')));};
-FigUI.HINT.synd='點數字可以改成別的字，例如 a；要留給學生算的，勾「只印在教師版」。';
+  +fs('畫法',chk('box','餘式加方框')+chk('blank','計算過程只印在教師版')+(S.blank?note('學生版只留係數、除數和框線，中間讓學生自己算。按上面的「看學生版」可以先看樣子。'):'')+row('左右間距',rng('cw',.5,3,.1,'左右間距'))+row('上下間距',rng('rh',.6,3,.1,'上下間距'))+row('字級',seg('fs',[[10,'10'],[12,'12'],[14,'14']],'字級')));};
+FigUI.HINT.synd='點數字可以改成別的字，例如 a；要整張留給學生算，勾右邊的「計算過程只印在教師版」。';
 const N=[[/^c\d/,'係數'],[/^p\d/,'乘出來的數'],[/^s\d/,'相加的數'],[/^r\dx/,'餘式的方框'],[/^r\d/,'餘式'],[/^dv/,'除數的框線'],[/^d\d/,'除數'],[/^ln/,'橫線'],[/^qv/,'再除一次的框線'],[/^qa/,'再除的數'],[/^q\d/,'除完的商式']];
 FigUI.EXT.synd={name:id=>(N.find(q=>q[0].test(id))||[])[1]||null,extra:()=>'',txt:()=>false,group:(id,F,isLab)=>{const q=N.find(q=>q[0].test(id));if(!q)return [];const L=[...new Set((isLab?F.L:F.P).map(x=>x.id))].filter(i=>N.find(z=>z[0].test(i))===q);return L.length>1?L:[];}};
 }

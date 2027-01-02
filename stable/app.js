@@ -11,6 +11,8 @@ const $=i=>document.getElementById(i), clone=o=>JSON.parse(JSON.stringify(o)), {
 const KEY='math-figure-demo-1', FAV='math-figure-fav-1', TURN=['solid','poly','space','round','globe','pl3','cubes','tri3'];
 const DEF=()=>{const d={kind:'func',bw:false,student:false,...DEFS()};setExpr(d.func);return d;};
 let doc=DEF();
+// 有沒有只印在教師版的東西（blank 是綜合除法的「計算過程只印在教師版」）
+const teaOf=S=>!!S.blank||Object.values(S.st).some(q=>q.t&&!q.hide);
 /* ---------- 上一步 ---------- */
 let past=[],next=[],lastK=null,lastT=0;
 const push=k=>{const n=Date.now();if(!k||k!==lastK||n-lastT>1500){past.push(JSON.stringify(doc));if(past.length>200)past.shift();}lastK=k;lastT=n;next=[];};
@@ -63,7 +65,7 @@ const noteOf=(S,id)=>(S.notes||[]).find(q=>q.id===id);
 // 自己加的文字：先放在圖的正下方，再讓老師拖到要的位置
 function addNote(){ closePop(); const k=doc.kind,S=doc[k],R=Fig.noteRef(fig,S,k),t=fig.tight,c=[(t[0]+t[2])/2,t[1]-.15],id='note'+(1+Math.max(0,...(S.notes||[]).map(q=>+q.id.slice(4)))); mut(S=>{S.notes=[...(S.notes||[]),{id,s:'文字',...atNote(R,c)}];delete S.st[id];}); pickLab(id,true); }
 // 現成的圖變成自由畫圖：走「讀進 TikZ」同一條路
-function toFree(){ let r=null;const T=Object.values(doc[doc.kind].st).some(q=>q.t&&!q.hide); try{r=TikzIn.read(output().tikz)[0];if(!r||!r.n||!known({kind:'free',S:r.S}))r=null;}catch(e){r=null;} if(!r){hint('這張圖沒辦法改成自由畫圖。');return;}
+function toFree(){ let r=null;const T=teaOf(doc[doc.kind]); try{r=TikzIn.read(output().tikz)[0];if(!r||!r.n||!known({kind:'free',S:r.S}))r=null;}catch(e){r=null;} if(!r){hint('這張圖沒辦法改成自由畫圖。');return;}
   push();doc.kind='free';doc.free=fill('free',clone(r.S));sel=null;tab='cond';closePop();Free.reset();render(true);hint((r.miss.length?`有 ${r.miss.length} 個地方沒有轉過來，請檢查一下。`:'改成自由畫圖了，可以再加點、加線。')+(T?'「只印在教師版」的設定要重新勾。':'')+'按「上一步」可以回到原來的圖。'); }
 const atNote=(R,c)=>({x:+((c[0]-R.o[0])/R.s[0]).toPrecision(5),y:+((c[1]-R.o[1])/R.s[1]).toPrecision(5)});
 const killNote=id=>{sel=null;closePop();mut(S=>{S.notes=S.notes.filter(q=>q.id!==id);delete S.st[id];});};
@@ -274,7 +276,7 @@ const load=s=>{const d=DEF();for(const k in d)if(s[k]!==undefined)d[k]=typeof d[
 /* ---------- 給考卷、講義工作台用：放在 iframe 裡，用訊息傳條件（說明見 介面說明.md） ---------- */
 let embed=null, stuck=false; // stuck：收到打不開的圖，只能按取消，不會把原圖換掉
 if(GUIDE_ON){$('guide').href=GUIDE;$('guide').hidden=false;}
-const output=()=>{const k=doc.kind,S=doc[k],tk=student=>Fig.tikz(Fig.layout(Fig.build(k,S,{student}),S,measure),S,false),t=tk(false),hasT=Object.values(S.st).some(q=>q.t&&!q.hide),b=Fig.layout(Fig.build(k,S),S,measure).tight;
+const output=()=>{const k=doc.kind,S=doc[k],tk=student=>Fig.tikz(Fig.layout(Fig.build(k,S,{student}),S,measure),S,false),t=tk(false),hasT=teaOf(S),b=Fig.layout(Fig.build(k,S),S,measure).tight;
   return {type:'math-figure:save',version:1,title:TITLE[key(k,S)],data:{version:1,kind:k,S:clone(S)},tikz:t,tikzStudent:hasT?tk(true):t,libs:['arrows.meta'],widthCm:+(b[2]-b[0]).toFixed(2),heightCm:+(b[3]-b[1]).toFixed(2)};};
 if(parent!==window)addEventListener('message',e=>{ const m=e.data; if(e.source!==parent||!m||m.type!=='math-figure:open')return; embed={origin:e.origin}; past=[];next=[];sel=null;closePop();
   stuck=!!m.data&&!known(m.data); document.body.classList.toggle('stuck',stuck); $('old').hidden=!stuck; if(stuck){MathField.close();$('done').hidden=true;$('cancel').hidden=false;return;}
@@ -309,7 +311,7 @@ if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{cache.clear
     dlg.querySelectorAll('[data-xo]').forEach(b=>{const [k,v]=b.dataset.xo.split(':');b.setAttribute('aria-pressed',String(O[k])===v);});
     try{ await MathFigure.ready(); const F=Fig.layout(Fig.build(doc.kind,S,{student:O.v==='s'}),S,measure), d=await FigOut.draw(F,{bw:O.bw,clear:O.bg==='c',measure,fs:S.fs}); if(me!==no)return; D=d; $('xpv').innerHTML=d.svg; $('xpv').classList.toggle('ck',O.bg==='c'); $('xpi').textContent=`印出來 ${d.w.toFixed(1)} × ${d.h.toFixed(1)} 公分`; say(''); dlg.querySelectorAll('[data-x]').forEach(b=>b.disabled=false); }
     catch(e){ if(me===no)say('數學字型載入不了，請檢查網路後關掉再開一次。.tex 檔還是可以下載。',1); } };
-  const open=()=>{ if(doc.kind==='free'&&!fig.P.some(p=>!p.ghost)&&!fig.L.length){hint('還沒有畫東西。');return;} closePop();sel=null;if(doc.kind==='free')Free.stop();render(); const S=doc[doc.kind],T=Object.values(S.st).some(q=>q.t&&!q.hide); O.v=doc.student&&T?'s':'t';O.bw=doc.bw;$('xpr').hidden=!T; const t=TITLE[key(doc.kind,S)]; if(t!==name){name=t;$('xpn').value=t;} $('xpv').innerHTML='';$('xpi').textContent=''; const E=Object.values(fig.errs).filter(Boolean);$('xpe').textContent=E.length?'有條件還沒填對：'+E[0]+'。輸出的是現在畫面上的圖。':''; dlg.showModal();make(); };
+  const open=()=>{ if(doc.kind==='free'&&!fig.P.some(p=>!p.ghost)&&!fig.L.length){hint('還沒有畫東西。');return;} closePop();sel=null;if(doc.kind==='free')Free.stop();render(); const S=doc[doc.kind],T=teaOf(S); O.v=doc.student&&T?'s':'t';O.bw=doc.bw;$('xpr').hidden=!T; const t=TITLE[key(doc.kind,S)]; if(t!==name){name=t;$('xpn').value=t;} $('xpv').innerHTML='';$('xpi').textContent=''; const E=Object.values(fig.errs).filter(Boolean);$('xpe').textContent=E.length?'有條件還沒填對：'+E[0]+'。輸出的是現在畫面上的圖。':''; dlg.showModal();make(); };
   const fn=x=>FigOut.file($('xpn').value||name,x);
   dlg.addEventListener('click',async e=>{ if(e.target===dlg){dlg.close();return;} const b=e.target.closest('button');if(!b)return; if(b.dataset.xo){const [k,v]=b.dataset.xo.split(':');O[k]=k==='bw'?v==='true':v;if(k==='dpi')dlg.querySelectorAll('[data-xo^=dpi]').forEach(q=>q.setAttribute('aria-pressed',q===b));else make();return;}
     const x=b.dataset.x;if(!x)return; try{

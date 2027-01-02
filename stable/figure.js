@@ -150,7 +150,7 @@ const Fig = (() => {
   const rule=(f,msg)=>Object.assign(f,{msg}), POS=rule(v=>v>0,'要大於 0');
   const mult=(a,b,d)=>{const r=[];if(!(d>0)||(b-a)/d>80)return r;for(let i=Math.ceil(a/d-1e-9);i*d<=b+1e-9;i++)r.push(i*d);return r;};
   function helper(kind,S,o){
-    const h={S,errs:{},P:[],L:[],notes:[]};
+    const h={S,student:!!o.student,errs:{},P:[],L:[],notes:[]};
     h.off=id=>{const q=(S.st||{})[id]||{};return !!q.hide||!!(q.t&&o.student);};
     h.st=(id,d={})=>{const q=(S.st||{})[id]||{};return {c:q.c||d.c||'k',w:q.w??d.w??1,d:q.d||d.d||'s',f:q.f||d.f||'l',hide:h.off(id)};};
     h.rd=(path,s,test)=>{const k=kind+path;try{const r=value(s);if(test&&!test(r.v))throw Error(test.msg||'數字超出範圍');good[k]=r;return r;}catch(e){h.errs[path]=e.message;return good[k]||{v:1,tex:'1'};}};
